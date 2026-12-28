@@ -1,0 +1,9 @@
+[package]
+name = "datalog"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+differential-dataflow = "=0.26.1"
+timely = "0"

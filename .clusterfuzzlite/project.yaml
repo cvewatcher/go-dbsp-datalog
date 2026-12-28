@@ -1,0 +1,8 @@
+homepage: "https://github.com/cvewatcher/go-dbsp-datalog"
+language: go
+primary_contact: "cvewatcher@protonmail.com"
+fuzzing_engines:
+  - libfuzzer
+sanitizers:
+  - address
+main_repo: "https://github.com/cvewatcher/go-dbsp-datalog"

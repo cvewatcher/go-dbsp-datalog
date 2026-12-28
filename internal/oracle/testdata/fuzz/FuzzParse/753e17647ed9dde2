@@ -1,0 +1,2 @@
+go test fuzz v1
+string("p(/a/q, \"\x81\\n(X, Y, Z\", -1). b(X) :- p(X, Y, Z), D = X, :ge(Z,/2). # note")

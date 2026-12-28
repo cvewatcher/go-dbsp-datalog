@@ -1,0 +1,82 @@
+; The grammar of Mangle, from parse/gen/Mangle.g4 of the version in go.mod.
+; ANTLR ignores spaces between tokens: here, ws is where at least one is needed, and
+; ows where there may be one. Mangle has tokens [- and <-, so that a space is needed
+; before what may be a negative number.
+;
+; Some sentences are beyond this grammar for Mangle, e.g. dates that do not exist.
+
+program      = [ package ] *use *( declaration / clause )
+package      = %s"Package" ws name [ ws atoms ] ows "!" nl
+use          = %s"Use" ws name [ ws atoms ] ows "!" nl
+
+declaration  = %s"Decl" ws name "(" [ variable *( "," ows variable ) ] ")" [ ws %s"temporal" ] [ ws %s"descr" ows atoms ]
+               *( ws %s"bound" ows "[" [ ws terms ] "]" ) [ ws %s"inclusion" ows atoms ] ows "." nl
+
+clause       = application [ ows interval ] [ ows ( ":-" / %x27F8 ) ows body ] ows "." nl
+body         = premise *( ows "," ows premise ) [ ows "," ] *( ows "|>" ows transform )
+premise      = [ operator ows ] application [ ows interval ] / [ "!" ows ] application
+premise      =/ term ows comparison ws term
+comparison   = "=" / "!=" / "<" / "<=" / ">" / ">="
+transform    = %s"do" ws function *( ows "," ows let ) / let *( ows "," ows let )
+let          = %s"let" ws variable ows "=" ows function
+
+interval     = "@[" ows instant [ ows "," ows instant ] ows "]"
+operator     = ( "<-" / "[-" / "<+" / "[+" ) ows "[" ows instant ows "," ows instant ows "]"
+instant      = timestamp / duration / variable / %s"now"
+
+application  = name "(" [ terms ] ")"
+function     = %s"fn:" name-char *3name-char "(" [ terms ] ")"
+atoms        = "[" [ application *( ows "," ows application ) ] "]"
+terms        = term *( ows "," ows term ) [ ows "," ]
+term         = variable / constant / number / float / string / bytes / function
+term         =/ "[" [ ws terms ] "]" / "[" [ ws pairs ] "]" / "{" [ pairs ] "}"
+term         =/ "." typename "<" [ ws member *( ows "," ows member ) ] ">"
+member       = term [ ows ":" ws term ] / %s"opt" ws term ows ":" ws term
+pairs        = term ows ":" ws term *( ows "," ows term ows ":" ws term )
+
+variable     = "_" / %x41-5A *3( ALPHA / DIGIT )
+name         = [ ":" ] %x61-7A *3name-char *1( "." name-char )
+name-char    = ALPHA / DIGIT / ":" / "_"
+typename     = %x41-5A *3name-char
+constant     = 1*3( "/" part )
+part         = *2( ALPHA / DIGIT / "." / "-" / "_" / "~" / "%" ) ( ALPHA / DIGIT )
+number       = [ "-" ] 1*18DIGIT
+float        = [ "-" ] *3DIGIT "." 1*3DIGIT [ ( "e" / "E" ) [ "+" / "-" ] 1*2DIGIT ]
+timestamp    = %s"20" 2DIGIT "-0" %x31-39 "-" %x30-32 %x31-38
+               [ %s"T" "0" DIGIT ":" %x30-35 DIGIT ":" %x30-35 DIGIT [ "." 1*3DIGIT ] [ %s"Z" ] ]
+duration     = 1*3DIGIT ( %s"d" / %s"h" / %s"ms" / %s"m" / %s"s" )
+
+string       = DQUOTE *5( plain / "'" / escape ) DQUOTE / "'" *5( plain / DQUOTE / escape ) "'"
+string       =/ "`" *5( plain / "'" / DQUOTE / escape ) "`"
+bytes        = %s"b" string / %s"b" DQUOTE "\" %s"x" 2hexdigit DQUOTE
+; Anything but a quote, a backslash, or what is not UTF-8
+plain        = %x20-21 / %x23-26 / %x28-5B / %x5D-5F / %x61-7E / %x0A / %x0D / %x09
+plain        =/ %xE9 / %x20AC / %x1F43B
+escape       = "\" ( %s"n" / %s"t" / DQUOTE / "'" / "\" / %x0A )
+escape       =/ "\" %s"x" %x30-37 hexdigit
+escape       =/ "\" %s"u{" ( "0" 3hexdigit / "10" 4hexdigit ) "}"
+hexdigit     = DIGIT / %x61-66
+
+ws           = " " / %x0A / %x09 / "  "
+ows          = *1sp
+nl           = [ ows "#" *4( %x20-7E ) ] %x0A
+
+; What this module reads: any sentence has to be accepted.
+datalog      = *( input / rule )
+input        = %s"Decl" ws ( %s"p(X)" / %s"q( X,Y )" / %s"r.s()" / %s"a_1(X, Y, Z,)" ) [ ws %s"descr" ows "[" ows %s"doc(" string ")" ows "]" ] ows "." nl
+rule         = flat [ ows ( ":-" / %x27F8 ) ows literals [ ows "|>" ows computed ] ] ows "." nl
+computed     = %s"let" ws variable ows "=" ows operation *( ows "," ows %s"let" ws variable ows "=" ows operation )
+computed     =/ %s"do" ws %s"fn:group_by(" [ variable *( ows "," ows variable ) ] ")" *( ows "," ows %s"let" ws variable ows "=" ows reducer )
+operation    = %s"fn:" ( %s"plus" / %s"minus" / %s"mult" / %s"div" / %s"mod" ) "(" value ows "," ows value ")"
+reducer      = %s"fn:count()" / %s"fn:" ( %s"sum" / %s"min" / %s"max" ) "(" value ")"
+literals     = literal *( ows "," ows literal ) [ ows "," ]
+literal      = flat / "!" ows flat / value ows comparison ws value
+literal      =/ value ows "=" ows operation / operation ows "=" ows value
+literal      =/ ( %s":lt(" / %s":le(" / %s":gt(" / %s":ge(" ) ows value ows "," ows value ows ")"
+flat         = %s"p(" value ")" / %s"q(" value ows "," ows value [ ows "," ] ")" / %s"r.s()"
+flat         =/ %s"a_1(" ows 2( value ows "," ows ) value ows ")"
+value        = variable / constant / [ "-" ] 1*18DIGIT / string
+
+; What this module does not read, though it is close: any sentence has to be refused.
+almost       = flat ows ":-" ows literals ows "|>" ows computed ows "|>" ows computed ows "." nl
+almost       =/ flat ows ":-" ows value ows "=" ows %s"fn:plus(" 2( value ows "," ows ) value ")" ows "." nl

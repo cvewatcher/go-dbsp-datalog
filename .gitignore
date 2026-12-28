@@ -1,0 +1,9 @@
+*.html
+*.test
+*.out
+*.prof
+
+/dist/
+/benchmarks/results.txt
+/benchmarks/rust/target/
+__pycache__/

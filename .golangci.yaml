@@ -1,0 +1,24 @@
+version: "2"
+
+linters:
+  enable:
+    - gosec
+    - revive
+  settings:
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: unused-parameter
+        - name: indent-error-flow
+        - name: error-naming
+  exclusions:
+    paths:
+      # does not compile, on purpose
+      - testdata
+    rules:
+      # Tests draw programs from fixed seeds, and encode them in bytes on purpose
+      - path: _test\.go
+        linters:
+          - gosec
+        text: "G(404|115|204|304|703):"

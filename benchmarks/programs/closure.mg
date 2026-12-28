@@ -1,0 +1,4 @@
+Decl edge(X, Y).
+
+path(X, Y) :- edge(X, Y).
+path(X, Z) :- path(X, Y), edge(Y, Z).
