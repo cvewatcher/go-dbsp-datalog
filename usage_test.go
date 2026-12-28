@@ -96,3 +96,15 @@ func Test_U_Usage_Rounds(t *testing.T) {
 		}
 	}
 }
+
+// A move that needs two principals does not pair all those that are held.
+func Test_U_Order(t *testing.T) {
+	e := compile(t, "held/3 move/3", `
+		fired(S, J, R) :- held(S, J, P), move(P, Q, R), held(S, J, Q).`, datalog.Options{})
+	for i := range 100 {
+		require.NoError(t, e.Insert(datalog.NewFact("held", datalog.Symbol("s"), datalog.Number(0), datalog.Number(int64(i)))))
+	}
+	require.NoError(t, e.Insert(facts(t, "move(1, 2, 3)")...))
+	require.Equal(t, "+fired(s, 0, 3)", step(t, e))
+	require.Equal(t, 2, e.Stats().Pairs)
+}

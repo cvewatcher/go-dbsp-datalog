@@ -302,7 +302,7 @@ func (p *place[F, B]) body(r clean, at map[string]int, keep []Term) *dbsp.Stream
 			return bindings(needed())
 		}
 
-		i := closest(atoms, known, at)
+		i := connected(atoms, known, at)
 		next := atoms[i]
 		atoms = slices.Delete(atoms, i, i+1)
 		s = p.join(first, s, next, known, needed(), at)
@@ -324,21 +324,12 @@ func variables(args []Term, at map[string]int) (s set) {
 	return
 }
 
-// closest gives the atom that has the most arguments known, and the first of these.
-func closest(atoms []Atom, known set, at map[string]int) int {
-	best, most := 0, -1
-	for i, a := range atoms {
-		n := 0
-		for _, t := range a.Args {
-			if !t.isAny() && known.has(variables([]Term{t}, at)) {
-				n++
-			}
-		}
-		if n > most {
-			best, most = i, n
-		}
-	}
-	return best
+// connected gives the first atom that shares a variable with those before it, or the first
+// one if there is none.
+func connected(atoms []Atom, known set, at map[string]int) int {
+	return max(0, slices.IndexFunc(atoms, func(a Atom) bool {
+		return known&variables(a.Args, at) != 0
+	}))
 }
 
 // match gives the facts that agree with the constants of the atom, and with its

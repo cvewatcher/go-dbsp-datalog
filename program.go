@@ -275,8 +275,8 @@ const (
 // body holds, hence Any cannot be in this body: it would not tell whether what it matches
 // counts. There is no group without values, hence no count of 0.
 //
-// The first atom of Body is where the evaluation starts. The others follow by how
-// many of their arguments are known by then.
+// Atoms of Body are joined in their order, except that one which shares no variable with
+// those before it waits.
 type Rule struct {
 	Head  Atom
 	Body  []Atom

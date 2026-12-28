@@ -201,7 +201,7 @@ The tests make programs and changes at random, and compare each step with an eva
 
 ## What to know before using it
 
-- **The first atom of a rule is where its evaluation starts.** The next ones are taken by how many of their arguments are known. Atoms that share no variable give all their pairs.
+- **Atoms are joined in the order of the rule**, except that one which shares no variable with those before it waits. Put first those that leave few candidates: in `fired(S, J, R) :- held(S, J, P), move(P, Q, R), held(S, J, Q).`, writing `held(S, J, Q)` before `move` would pair all that is held at a round. `engine.Usage()` shows such a rule by its pairs.
 - **Load many facts in several steps**, those that are negated first. A single step holds all its changes in memory.
 - **Values are never forgotten.** An engine numbers the values it meets, and keeps those of facts that left. If new names keep coming, start a new engine with `Save` from time to time.
 - **Several texts make one program**: read each one, and put their rules together.
@@ -242,7 +242,7 @@ The same rules, facts and changes go to other Datalog engines, which must all gi
 
 - **When facts change, use this module.** Up to 1,000 facts replaced at once out of 190,000, it is faster than any engine that starts again.
 - **For a single evaluation, use Soufflé.** It takes 4 times less time here, and 25 times less memory.
-- **For large changes, Differential Dataflow is faster**: from somewhere between 10 and 1,000 facts at once.
+- **For large changes, Differential Dataflow is faster**: from somewhere between 100 and 1,000 facts at once.
 
 What each one takes:
 
