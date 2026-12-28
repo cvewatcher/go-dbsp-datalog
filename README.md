@@ -169,7 +169,7 @@ With `Options.Firings`, `engine.Firings()` tells which rules hold, for which fac
 
 Firings are changes, as conclusions are: keep them if you need all of them. Give a name to each variable of the rules to explain, as a firing does not tell which values `_` had.
 
-On the attacker [below](#a-word-on-performances), there are 1.02 firings for a conclusion. They add 19 % to the records that the engine keeps. Its memory goes from 83 to 129 MB for 10,000 services, and from 723 to 890 MB for 100,000.
+On the attacker [below](#a-word-on-performances), there are 1.02 firings for a conclusion. They add 11 % to the records that the engine keeps. Its memory goes from 82 to 123 MB for 10,000 services, and from 701 to 822 MB for 100,000.
 
 ## What does it cost?
 
@@ -214,13 +214,13 @@ The rules of [`internal/platform/platform.dl`](internal/platform/platform.dl) fo
 | | 1,000 services | 10,000 services | 100,000 services |
 |---|---|---|---|
 | Facts | 27,411 | 190,408 | 2,030,367 |
-| Load | 0.15 s | 1.6 s | 20 s |
-| Memory held | 12 MB | 85 MB | 744 MB |
-| An answer of the triage, median | 13 µs | 17 µs | 22 µs |
-| 95th percentile | 50 µs | 52 µs | 82 µs |
-| A service that loses its foothold, median | 10 µs | 9 µs | 9 µs |
-| A new vulnerability, median | 0.49 ms | 0.91 ms | 1.2 ms |
-| 95th percentile | 3.0 ms | 5.7 ms | 8.0 ms |
+| Load | 0.16 s | 1.4 s | 20 s |
+| Memory held | 12 MB | 82 MB | 701 MB |
+| An answer of the triage, median | 12 µs | 12 µs | 15 µs |
+| 95th percentile | 66 µs | 48 µs | 45 µs |
+| A service that loses its foothold, median | 3 µs | 4 µs | 4 µs |
+| A new vulnerability, median | 0.58 ms | 0.98 ms | 1.2 ms |
+| 95th percentile | 3.3 ms | 6.1 ms | 7.9 ms |
 
 What a change costs follows what it alters: a new vulnerability changes many conclusions, an answer few. With `Firings`, the medians of these changes are up to twice as high.
 
@@ -241,7 +241,7 @@ The same rules, facts and changes go to other Datalog engines, which must all gi
 ![Time, bytes and allocations of three programs evaluated from scratch, for each engine](res/benchmarks-load.svg)
 
 - **When facts change, use this module.** Up to 1,000 facts replaced at once out of 190,000, it is faster than any engine that starts again.
-- **For a single evaluation, use Soufflé.** It takes 4 times less time here, and 24 times less memory.
+- **For a single evaluation, use Soufflé.** It takes 4 times less time here, and 25 times less memory.
 - **For large changes, Differential Dataflow is faster**: from somewhere between 10 and 1,000 facts at once.
 
 What each one takes:

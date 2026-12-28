@@ -485,12 +485,33 @@ func (p *place[F, B]) without(s *dbsp.Stream[B], a Atom, at map[string]int) *dbs
 			args, places = append(args, x), append(places, i)
 		}
 	}
-	return dbsp.AntiJoin(s, p.relations[a.Predicate],
-		func(b B) (k F) {
-			for i, x := range args {
-				k[i] = value(x, b)
-			}
-			return
-		},
-		pick[F, F](places))
+	key := func(b B) (k F) {
+		for i, x := range args {
+			k[i] = value(x, b)
+		}
+		return
+	}
+	denied := dbsp.JoinIndexed(dbsp.IndexBy(s, key), p.present(a, places), func(b B, _ F) B {
+		return b
+	})
+	return dbsp.Plus(s, dbsp.Negate(denied))
+}
+
+// present gives the facts of a predicate by some of their arguments, each value of these
+// being there once. Negations share it, and joins too when these are all the arguments.
+func (p *place[F, B]) present(a Atom, places []int) *dbsp.Index[F, F] {
+	facts := p.relations[a.Predicate]
+	id := indexed[F]{facts, fmt.Sprint(places)}
+	if len(places) < len(a.Args) {
+		id.by = "present " + id.by
+	}
+	if p.indexes[id] == nil {
+		key := pick[F, F](places)
+		if len(places) < len(a.Args) { // several facts may have the same values
+			defer p.parts.predicate(a.Predicate)()
+			facts, key = dbsp.Distinct(dbsp.Map(facts, key)), func(f F) F { return f }
+		}
+		p.indexes[id] = dbsp.IndexBy(facts, key)
+	}
+	return p.indexes[id]
 }

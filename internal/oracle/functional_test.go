@@ -35,6 +35,16 @@ func Test_F_PlantedFaults(t *testing.T) {
 			old:  "x.variable != -2",
 			new:  "true",
 		},
+		"a negation counts the facts that it does not tell apart": {
+			file: "rule.go",
+			old:  "facts, key = dbsp.Distinct(dbsp.Map(facts, key)), func",
+			new:  "facts, key = dbsp.Map(facts, key), func",
+		},
+		"a negation reads the index of a join": {
+			file: "rule.go",
+			old:  "id.by = \"present \" + id.by",
+			new:  "_ = id",
+		},
 		"a condition is forgotten": {
 			file: "rule.go",
 			old:  "s = p.filter(s, w, at)",
@@ -196,8 +206,8 @@ func Test_F_PlantedFaultsInManyRules(t *testing.T) {
 		},
 		"after 60 indexes, any one of the relation serves": {
 			file: "rule.go",
-			old:  "	if p.indexes[id] == nil {",
-			new:  "	if len(p.indexes) > 60 {\n\t\tfor other := range p.indexes {\n\t\t\tif other.facts == facts && len(other.by) == len(id.by) {\n\t\t\t\tid = other\n\t\t\t}\n\t\t}\n\t}\n\tif p.indexes[id] == nil {",
+			old:  "	if p.indexes[id] == nil {\n\t\tp.indexes[id] = dbsp.IndexBy(facts, pick",
+			new:  "	if len(p.indexes) > 60 {\n\t\tfor other := range p.indexes {\n\t\t\tif other.facts == facts && len(other.by) == len(id.by) {\n\t\t\t\tid = other\n\t\t\t}\n\t\t}\n\t}\n\tif p.indexes[id] == nil {\n\t\tp.indexes[id] = dbsp.IndexBy(facts, pick",
 		},
 	}
 	for name, fault := range tests {
