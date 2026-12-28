@@ -24,13 +24,7 @@ type indexed[F words] struct {
 }
 
 func newPlace[F, B words](s *symbols, always *dbsp.Stream[F], relations map[string]*dbsp.Stream[F]) *place[F, B] {
-	return &place[F, B]{
-		symbols:   s,
-		always:    always,
-		relations: relations,
-		matching:  map[string]*dbsp.Stream[F]{},
-		indexes:   map[indexed[F]]*dbsp.Index[F, F]{},
-		groups:    map[int]*dbsp.Stream[B]{}}
+	return &place[F, B]{s, always, relations, map[string]*dbsp.Stream[F]{}, map[indexed[F]]*dbsp.Index[F, F]{}, map[int]*dbsp.Stream[B]{}}
 }
 
 // union gives what the rules conclude on a predicate. A fact weighs as many times as
@@ -38,11 +32,11 @@ func newPlace[F, B words](s *symbols, always *dbsp.Stream[F], relations map[stri
 func (p *place[F, B]) union(c *checked, l cluster, predicate string) *dbsp.Stream[F] {
 	var all []*dbsp.Stream[F]
 	for _, i := range l.rules {
-		if r := c.rules[i]; r.Head.Predicate == predicate {
+		if r := c.run[i]; r.Head.Predicate == predicate {
 			at := positions(r)
 			head := p.fields(r.Head.Args, at)
 			holds := p.groups[i]
-			if r.Aggregate == nil {
+			if r.group == nil {
 				holds = p.body(r, at, r.Head.Args)
 			}
 			all = append(all, dbsp.Map(holds, func(b B) (f F) {
@@ -65,11 +59,11 @@ func (p *place[F, B]) union(c *checked, l cluster, predicate string) *dbsp.Strea
 // argument.
 func once(c *checked, l cluster) bool {
 	for i, n := range l.rules {
-		r := c.rules[n]
-		from := Rule{Body: r.Body}.values() // which decide on the results of Let
-		if r.Aggregate != nil {
+		r := c.run[n]
+		from := Rule{Body: r.Body}.Variables() // which decide on the results of Let
+		if r.group != nil {
 			from = nil // a result by group
-			for _, t := range r.Aggregate.By {
+			for _, t := range r.group.by {
 				from = append(from, t.Variable)
 			}
 		}
@@ -84,7 +78,7 @@ func once(c *checked, l cluster) bool {
 			}
 		}
 		for _, m := range l.rules[:i] {
-			if !apart(r.Head, c.rules[m].Head) {
+			if !apart(r.Head, c.run[m].Head) {
 				return false
 			}
 		}
@@ -106,28 +100,28 @@ func apart(a, b Atom) bool {
 // may contain them, thus this comes before the one of the cluster.
 func (p *place[F, B]) aggregate(c *checked, l cluster) {
 	for _, i := range l.rules {
-		if r := c.rules[i]; r.Aggregate != nil {
+		if r := c.run[i]; r.group != nil {
 			p.groups[i] = p.reduce(r, p.instances(r))
 		}
 	}
 }
 
 // reduce gives the results of the groups of these values.
-func (p *place[F, B]) reduce(r Rule, instances *dbsp.Stream[B]) *dbsp.Stream[B] {
+func (p *place[F, B]) reduce(r clean, instances *dbsp.Stream[B]) *dbsp.Stream[B] {
 	at := positions(r)
-	by := only[B](variables(r.Aggregate.By, at))
+	by := only[B](variables(r.group.by, at))
 	var of []Term
-	for _, x := range r.Aggregate.Results {
-		of = append(of, x.Of)
+	for _, x := range r.group.results {
+		of = append(of, x.of)
 	}
 	fields := p.fields(of, at)
 	// What the results do not read is dropped first: a value that is there a thousand
 	// times is then a single record of weight 1000, and a change does not go through all
 	// of its group again
-	read := dbsp.Map(instances, only[B](variables(slices.Concat(r.Aggregate.By, of), at)))
+	read := dbsp.Map(instances, only[B](variables(slices.Concat(r.group.by, of), at)))
 	groups := dbsp.Reduce(read, by, func(rows dbsp.ZSet[B]) (results B, ok bool, err error) {
-		for i, x := range r.Aggregate.Results {
-			v, ok := x.Op.reduce(func(yield func(Value, int64) bool) {
+		for i, x := range r.group.results {
+			v, ok := x.op.reduce(func(yield func(Value, int64) bool) {
 				for b, times := range rows {
 					if !yield(p.symbols.value(value(fields[i], b)), times) {
 						return
@@ -137,7 +131,7 @@ func (p *place[F, B]) reduce(r Rule, instances *dbsp.Stream[B]) *dbsp.Stream[B] 
 			if !ok {
 				return results, false, nil
 			}
-			results[at[x.Variable]] = p.symbols.of(v)
+			results[at[x.variable]] = p.symbols.of(v)
 		}
 		return results, true, nil
 	})
@@ -168,20 +162,20 @@ func both[B words](a, b B) B {
 
 // firings gives the values of the variables for which the rule holds. With an aggregate,
 // they are those of each instance, with the results of its group.
-func (p *place[F, B]) firings(r Rule) *dbsp.Stream[B] {
+func (p *place[F, B]) firings(r clean) *dbsp.Stream[B] {
 	s := p.instances(r)
-	if r.Aggregate == nil {
+	if r.group == nil {
 		return s
 	}
-	by := only[B](variables(r.Aggregate.By, positions(r)))
+	by := only[B](variables(r.group.by, positions(r)))
 	return dbsp.Join(s, p.reduce(r, s), by, by, both[B])
 }
 
 // instances gives the values of the variables for which the body of the rule holds, each
 // once.
-func (p *place[F, B]) instances(r Rule) *dbsp.Stream[B] {
+func (p *place[F, B]) instances(r clean) *dbsp.Stream[B] {
 	var all []Term
-	for _, v := range r.values() {
+	for _, v := range r.Variables() {
 		all = append(all, Var(v))
 	}
 	s := p.body(r, positions(r), all)
@@ -194,9 +188,9 @@ func (p *place[F, B]) instances(r Rule) *dbsp.Stream[B] {
 }
 
 // positions gives the place of each variable in a binding.
-func positions(r Rule) map[string]int {
+func positions(r clean) map[string]int {
 	at := map[string]int{}
-	for i, v := range r.Variables() {
+	for i, v := range r.all() {
 		at[v] = i
 	}
 	return at
@@ -233,7 +227,7 @@ func value[B words](x field, b B) uint32 {
 // body gives the bindings for which the body of the rule holds, with the variables of
 // keep. A join erases those that nothing reads after it, for bindings that only differ
 // there to become one.
-func (p *place[F, B]) body(r Rule, at map[string]int, keep []Term) *dbsp.Stream[B] {
+func (p *place[F, B]) body(r clean, at map[string]int, keep []Term) *dbsp.Stream[B] {
 	atoms, not, where, let := slices.Clone(r.Body), slices.Clone(r.Not), slices.Clone(r.Where), slices.Clone(r.Let)
 	var known set
 	needed := func() set {

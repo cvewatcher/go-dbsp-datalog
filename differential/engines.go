@@ -1,8 +1,11 @@
+// Package differential compares the module with other implementations: what it reads with
+// go-abnf and with the parser of Mangle, and what it concludes with other engines.
 package differential
 
 import (
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -29,7 +32,7 @@ type Case struct {
 
 func number(v datalog.Value) datalog.Value {
 	switch v.Kind() {
-	case datalog.NameKind:
+	case datalog.SymbolKind:
 		return datalog.Number(100)
 	case datalog.StringKind:
 		return datalog.Number(200)
@@ -37,7 +40,10 @@ func number(v datalog.Value) datalog.Value {
 	return v
 }
 
-var numbers = strings.NewReplacer("/n", "100", `"s"`, "200")
+var (
+	symbol = regexp.MustCompile(`\bn\b`)
+	text   = regexp.MustCompile(`"s"`)
+)
 
 // Draw runs a program made from bytes, and gives nothing when it has no meaning.
 func Draw(data []byte) (*Case, error) {
@@ -49,7 +55,7 @@ func Draw(data []byte) (*Case, error) {
 	numeric := true
 	see := func(v datalog.Value) { numeric = numeric && v.Kind() == datalog.NumberKind }
 	term := func(t datalog.Term) datalog.Term {
-		if t.Variable == "" {
+		if t.Variable == "" && t.Reducer == "" {
 			see(t.Constant)
 			return datalog.Const(number(t.Constant))
 		}
@@ -76,14 +82,7 @@ func Draw(data []byte) (*Case, error) {
 				(l.Right.Variable != "" || l.Right.Constant.Number() == 0)
 			n.Let = append(n.Let, datalog.Let{Result: term(l.Result), Op: l.Op, Left: term(l.Left), Right: term(l.Right)})
 		}
-		if a := r.Aggregate; a != nil {
-			c.Computes = true
-			n.Aggregate = &datalog.Aggregate{By: a.By}
-			for _, x := range a.Results {
-				x.Of = term(x.Of)
-				n.Aggregate.Results = append(n.Aggregate.Results, x)
-			}
-		}
+		c.Computes = c.Computes || r.Groups()
 		c.Program.Rules = append(c.Program.Rules, n)
 	}
 	for _, f := range seen.Facts {
@@ -95,14 +94,18 @@ func Draw(data []byte) (*Case, error) {
 		c.Facts = append(c.Facts, n)
 	}
 	for _, f := range seen.Conclusions {
-		c.Conclusions = append(c.Conclusions, numbers.Replace(f))
+		c.Conclusions = append(c.Conclusions, text.ReplaceAllString(symbol.ReplaceAllString(f, "100"), "200"))
 	}
 	slices.Sort(c.Conclusions)
 	if c.Computes && !numeric { // a name has no sum here, and would have one as a number
 		return nil, nil
 	}
 
-	unit, err := parse.Unit(strings.NewReader(oracle.Text(c.Program)))
+	var written strings.Builder
+	for _, r := range c.Program.Rules {
+		written.WriteString(toMangle(r) + "\n")
+	}
+	unit, err := parse.Unit(strings.NewReader(written.String()))
 	if err != nil {
 		return nil, err
 	}
@@ -120,8 +123,7 @@ func (c *Case) String() string {
 }
 
 // named gives the program without _ in negated atoms, that Mangle refuses: a predicate
-// says for which of the other arguments there is a value. It also names the constants that
-// a group reads, for which the engine of Mangle panics.
+// says for which of the other arguments there is a value.
 func named(p datalog.Program) datalog.Program {
 	n := datalog.Program{Inputs: p.Inputs}
 	for i, r := range p.Rules {
@@ -144,64 +146,9 @@ func named(p datalog.Program) datalog.Program {
 			r.Not[j] = not
 			n.Rules = append(n.Rules, datalog.Rule{Head: some, Body: []datalog.Atom{body}})
 		}
-		if r.Aggregate != nil {
-			a := datalog.Aggregate{By: r.Aggregate.By}
-			for j, x := range r.Aggregate.Results {
-				if x.Op != datalog.Count && x.Of.Variable == "" {
-					v := datalog.Var(fmt.Sprint("X", j))
-					r.Where = append(slices.Clone(r.Where), datalog.Condition{Left: v, Op: datalog.Equal, Right: x.Of})
-					x.Of = v
-				}
-				a.Results = append(a.Results, x)
-			}
-			r.Aggregate = &a
-		}
 		n.Rules = append(n.Rules, r)
 	}
 	return n
-}
-
-// ordered writes a rule with what gives a value before what reads it, as Mangle asks.
-func ordered(r datalog.Rule) string {
-	known := map[string]bool{"": true}
-	where, let := slices.Clone(r.Where), slices.Clone(r.Let)
-	r.Where, r.Let = nil, nil
-	var parts []string
-	for _, a := range r.Body {
-		parts = append(parts, a.String())
-		for _, t := range a.Args {
-			known[t.Variable] = true
-		}
-	}
-	for range len(where) + len(let) {
-		where = slices.DeleteFunc(where, func(w datalog.Condition) bool {
-			if w.Op != datalog.Equal || !known[w.Left.Variable] && !known[w.Right.Variable] {
-				return false
-			}
-			known[w.Left.Variable], known[w.Right.Variable] = true, true
-			parts = append(parts, w.String())
-			return true
-		})
-		let = slices.DeleteFunc(let, func(l datalog.Let) bool {
-			if !known[l.Left.Variable] || !known[l.Right.Variable] {
-				return false
-			}
-			known[l.Result.Variable] = true
-			parts = append(parts, l.String())
-			return true
-		})
-	}
-	for _, a := range r.Not {
-		parts = append(parts, "!"+a.String())
-	}
-	for _, w := range where {
-		parts = append(parts, w.String())
-	}
-	if parts == nil {
-		return r.String()
-	}
-	transform := strings.TrimPrefix(datalog.Rule{Head: r.Head, Aggregate: r.Aggregate}.String(), r.Head.String())
-	return r.Head.String() + " :- " + strings.Join(parts, ", ") + transform
 }
 
 // grownFromGroup tells whether a predicate gets facts from a group, and reads itself. The
@@ -214,7 +161,7 @@ func grownFromGroup(p datalog.Program) bool {
 		if reads[name] == nil {
 			reads[name] = map[string]bool{}
 		}
-		grouped[name] = grouped[name] || r.Aggregate != nil
+		grouped[name] = grouped[name] || r.Groups()
 		for _, a := range r.Body {
 			reads[name][a.Predicate] = true
 		}
@@ -264,7 +211,7 @@ func (c *Case) Mangle() ([]string, error) {
 		fmt.Fprintf(&text, "%v.\n", f)
 	}
 	for _, r := range named(c.Program).Rules {
-		text.WriteString(ordered(r) + "\n")
+		text.WriteString(toMangle(r) + "\n")
 	}
 	unit, err := parse.Unit(strings.NewReader(text.String()))
 	if err != nil {

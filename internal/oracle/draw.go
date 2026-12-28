@@ -27,18 +27,22 @@ func (s *source) next(n int) int {
 	return int(b) % n
 }
 
+// lastRound is the one of the programs whose rounds are bounded.
+const lastRound = 3
+
 // Shapes of the programs that are drawn.
 const (
 	Stratified = iota // has a meaning, by construction
 	Rounds            // has a meaning too, though a predicate may depend on its own negation
 	Almost            // rounds that a rule may not respect
 	Free              // may have none
+	Cycles            // rounds up to lastRound, which a predicate may go through by itself
 	shapes
 )
 
 var (
 	mixed = []datalog.Value{
-		datalog.Number(0), datalog.Number(1), datalog.Number(2), datalog.Number(3), datalog.Name("/n"), datalog.String("s"),
+		datalog.Number(0), datalog.Number(1), datalog.Number(2), datalog.Number(3), datalog.Symbol("n"), datalog.String("s"),
 	}
 	integers = []datalog.Value{
 		datalog.Number(0), datalog.Number(1), datalog.Number(2), datalog.Number(3), datalog.Number(-1), datalog.Number(-7),
@@ -108,7 +112,8 @@ func (s *source) grow(p *datalog.Program, rule func() datalog.Rule) []datalog.Fa
 func (s *source) rule(shape, most, head int, names []string, arity []int) (r datalog.Rule) {
 	known := map[string]bool{}
 	var k datalog.Term // the round of the head, if any
-	if shape == Rounds || shape == Almost {
+	rounds := shape == Rounds || shape == Almost || shape == Cycles
+	if rounds {
 		// A round comes from an input
 		k = datalog.Var("K")
 		known["K"] = true
@@ -138,11 +143,15 @@ func (s *source) rule(shape, most, head int, names []string, arity []int) (r dat
 		b := s.next(to)
 		a := datalog.Atom{Predicate: names[b]}
 		for i := range arity[b] {
-			if i > 0 || shape != Rounds && shape != Almost || b < 3 {
+			if i > 0 || !rounds || b < 3 {
 				a.Args = append(a.Args, s.term(known, negated))
 				continue
 			}
-			if b < head && s.next(2) == 0 || shape == Almost && s.next(3) == 0 { // the same round
+			before := b < head
+			if shape == Cycles { // two by two, they may depend on each other
+				before = b/2 < head/2 || b/2 == head/2 && !negated
+			}
+			if before && s.next(2) == 0 || shape == Almost && s.next(3) == 0 { // the same round
 				a.Args = append(a.Args, k)
 				continue
 			}
@@ -167,11 +176,11 @@ func (s *source) rule(shape, most, head int, names []string, arity []int) (r dat
 				r.Let = append(r.Let, l)
 				continue
 			}
-			before := datalog.Condition{Left: j, Op: datalog.Less, Right: k}
+			earlier := datalog.Condition{Left: j, Op: datalog.Less, Right: k}
 			if shape == Almost && s.next(8) == 0 {
-				before.Op = ops[1+s.next(5)]
+				earlier.Op = ops[1+s.next(5)]
 			}
-			r.Where = append(r.Where, before)
+			r.Where = append(r.Where, earlier)
 		}
 		return a
 	}
@@ -201,7 +210,7 @@ func (s *source) rule(shape, most, head int, names []string, arity []int) (r dat
 		known["D"] = true
 	}
 	for i := range arity[head] {
-		if i == 0 && shape == Rounds || i == 0 && shape == Almost {
+		if i == 0 && rounds {
 			r.Head.Args = append(r.Head.Args, k)
 		} else {
 			r.Head.Args = append(r.Head.Args, s.bound(known))
@@ -236,21 +245,20 @@ func (s *source) group(r *datalog.Rule, arity int, known map[string]bool, bound 
 			}
 		}
 	}
-	r.Aggregate = &datalog.Aggregate{}
 	for i := range arity {
-		if t := bound(); s.next(2) == 0 {
-			if t.Variable != "" && !slices.Contains(r.Aggregate.By, t) {
-				r.Aggregate.By = append(r.Aggregate.By, t)
-			}
+		t := bound()
+		if i < arity-1 && s.next(2) == 0 {
 			r.Head.Args = append(r.Head.Args, t)
 			continue
 		}
-		x := datalog.Result{Variable: fmt.Sprint("G", i), Op: reducers[s.next(len(reducers))]}
-		if x.Op != datalog.Count {
-			x.Of = bound()
+		op := reducers[s.next(len(reducers))]
+		if t.Variable == "" {
+			op = datalog.Count
 		}
-		r.Aggregate.Results = append(r.Aggregate.Results, x)
-		r.Head.Args = append(r.Head.Args, datalog.Var(x.Variable))
+		if op == datalog.Count {
+			t.Variable = ""
+		}
+		r.Head.Args = append(r.Head.Args, datalog.Aggregate(op, t.Variable))
 	}
 }
 
@@ -330,12 +338,10 @@ func (s *source) support(p datalog.Program, r datalog.Rule, b binding, depth int
 		} else if by != nil && depth > 0 {
 			next := by[s.next(len(by))]
 			head := next.Head
-			if next.Aggregate != nil { // what groups give is not chosen
-				head.Args = slices.Clone(head.Args)
-				for i, t := range head.Args {
-					if t.Variable != "" && !slices.Contains(next.Aggregate.By, t) {
-						head.Args[i] = datalog.Var(datalog.Any)
-					}
+			head.Args = slices.Clone(head.Args)
+			for i, t := range head.Args {
+				if t.Reducer != "" { // what groups give is not chosen
+					head.Args[i] = datalog.Var(datalog.Any)
 				}
 			}
 			if b, ok := (binding{}).match(head, f); ok {

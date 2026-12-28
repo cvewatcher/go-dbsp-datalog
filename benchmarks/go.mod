@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	codeberg.org/TauCeti/mangle-go v0.7.1-0.20261222004754-69f721b48b17
-	github.com/cvewatcher/go-dbsp v0.0.0
+	github.com/cvewatcher/go-dbsp v0.0.0-20261228130401-f0c0b5e51555
 	github.com/cvewatcher/go-dbsp-datalog v0.0.0
 )
 
@@ -16,7 +16,4 @@ require (
 	golang.org/x/exp v0.0.0-20260611194520-c48552f49976 // indirect
 )
 
-replace (
-	github.com/cvewatcher/go-dbsp => ../../go-dbsp
-	github.com/cvewatcher/go-dbsp-datalog => ../
-)
+replace github.com/cvewatcher/go-dbsp-datalog => ../

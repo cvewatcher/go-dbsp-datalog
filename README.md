@@ -19,22 +19,24 @@ This module compiles Datalog rules into a DBSP circuit using [go-dbsp](https://g
 It can be modeled in Datalog as the following reasoning rules.
 
 ```prolog
-Decl runs(Service, Library).
-Decl calls(Library, Library).
-Decl vulnerable(Library, Vulnerability).
-Decl answered(Service, Vulnerability).
-
 uses(S, L) :- runs(S, L).
 uses(S, M) :- uses(S, L), calls(L, M).
 exploitable(S, V) :- uses(S, L), vulnerable(L, V), !answered(S, V).
 ```
 
-It can then be processed as follows, based upon [Mangle](https://codeberg.org/TauCeti/mangle-go)'s parser.
-
 ```go
-program, err := mangle.Parse(file)
+rules, err := datalog.Parse(text)
 if err != nil {
 	log.Fatal(err)
+}
+program := datalog.Program{
+	Rules: rules,
+	Inputs: []datalog.Relation{
+		{Predicate: "runs", Arity: 2},       // service, library
+		{Predicate: "calls", Arity: 2},      // library, library
+		{Predicate: "vulnerable", Arity: 2}, // library, vulnerability
+		{Predicate: "answered", Arity: 2},   // service, vulnerability
+	},
 }
 engine, err := datalog.Compile(program, datalog.Options{Outputs: []string{"exploitable"}})
 if err != nil {
@@ -42,9 +44,9 @@ if err != nil {
 }
 
 if err := engine.Insert(
-	datalog.NewFact("runs", datalog.Name("/billing"), datalog.Name("/web")),
-	datalog.NewFact("calls", datalog.Name("/web"), datalog.Name("/log")),
-	datalog.NewFact("vulnerable", datalog.Name("/log"), datalog.Name("/cve/1")),
+	datalog.NewFact("runs", datalog.Symbol("billing"), datalog.Symbol("web")),
+	datalog.NewFact("calls", datalog.Symbol("web"), datalog.Symbol("log")),
+	datalog.NewFact("vulnerable", datalog.Symbol("log"), datalog.Symbol("cve1")),
 ); err != nil {
 	log.Fatal(err)
 }
@@ -52,17 +54,17 @@ if err := engine.Step(ctx, 10_000, ""); err != nil {
 	log.Fatal(err)
 }
 for fact, added := range engine.Changes() {
-	fmt.Println(added, fact) // true exploitable(/billing, /cve/1)
+	fmt.Println(added, fact) // true exploitable(billing, cve1)
 }
 ```
 
 The next steps give:
 
-| Change of the facts           | Change of the conclusions        |
-|-------------------------------|----------------------------------|
-| `+answered(/billing, /cve/1)` | `-exploitable(/billing, /cve/1)` |
-| `-answered(/billing, /cve/1)` | `+exploitable(/billing, /cve/1)` |
-| `-calls(/web, /log)`          | `-exploitable(/billing, /cve/1)` |
+| Change of the facts        | Change of the conclusions     |
+|----------------------------|-------------------------------|
+| `+answered(billing, cve1)` | `-exploitable(billing, cve1)` |
+| `-answered(billing, cve1)` | `+exploitable(billing, cve1)` |
+| `-calls(web, log)`         | `-exploitable(billing, cve1)` |
 
 The rules became this circuit. A predicate that depends on itself is a loop, atoms are joins, and a negation is an antijoin:
 
@@ -72,22 +74,22 @@ The rules became this circuit. A predicate that depends on itself is a loop, ato
 
 ## What rules can say
 
-Package `mangle` reads the Datalog part of [Mangle](https://codeberg.org/TauCeti/mangle-go), with its parser.
-Programs can also be built manually in Go, from `datalog.Rule`.
+Datalog has no standard notation. This one is close to the [implementation of MITRE](https://datalog.sourceforge.net/datalog.html), and adds negation, comparisons, arithmetic and groups. [`datalog.abnf`](datalog.abnf) is its grammar, with these additions apart. Programs can also be built in Go, from `datalog.Rule`.
 
 | | |
 |---|---|
-| Values | names `/service/billing`, strings `"text"` and integers `42` |
-| Inputs | `Decl runs(Service, Library).` A predicate that is neither declared nor concluded is refused: a misspelled one would be always empty |
+| Variables | start with an uppercase letter. `_` is any value |
+| Values | symbols `billing` or `'any text'`, strings `"text"` and integers `42` |
+| Facts | `calls(web, log).` for those that never change |
+| Inputs | the predicates whose facts are given to the engine, in `Program.Inputs`. A predicate that is neither an input nor concluded is refused: a misspelled one would be always empty |
 | Recursion | any, including between several predicates |
-| Negation | `!answered(S, V)`, and `!answered(S, _)` for "no answer at all", that Mangle itself refuses |
-| Comparisons | `=`, `!=`, `<`, `<=`, `>`, `>=`. The order is numbers, then names, then strings. Put a space before a negative number: `X < -3`, as `<-` is another sign of Mangle |
-| Arithmetic | on integers, `fn:plus`, `fn:minus`, `fn:mult`, `fn:div`, `fn:mod` |
-| Groups | `fn:count`, `fn:sum`, `fn:min`, `fn:max` |
+| Negation | `!answered(S, V)`, and `!answered(S, _)` for "no answer at all" |
+| Comparisons | `=`, `!=`, `<`, `<=`, `>`, `>=`. The order is numbers, then symbols, then strings |
+| Arithmetic | on integers, one operation at a time: `E = D + 1`, with `+`, `-`, `*`, `/`, `mod` |
+| Groups | in the head: `count()`, `sum(X)`, `min(X)`, `max(X)` |
+| Comments | from `%` to the end of the line |
 
-The rest of Mangle is refused with an error, e.g. lists, floats and dates.
-
-A predicate has at most 8 arguments, and a rule 16 variables.
+A predicate has at most 12 arguments, and a rule 24 variables.
 
 `Compile` checks that each variable gets a value, and that no predicate depends on its own negation. It gives the faults of all the rules at once.
 
@@ -96,27 +98,27 @@ A predicate has at most 8 arguments, and a rule 16 variables.
 How many exploitable vulnerabilities has a service, and how severe is the worst? Which services are within three calls of the outside?
 
 ```prolog
-risk(S, N, W) :- exploitable(S, V), severity(V, X)
-  |> do fn:group_by(S), let N = fn:count(), let W = fn:max(X).
+risk(S, count(), max(X)) :- exploitable(S, V), severity(V, X).
 
 near(S, 0) :- exposed(S).
-near(T, E) :- near(S, D), calls(S, T), E = fn:plus(D, 1), E <= 3.
+near(T, E) :- near(S, D), calls(S, T), E = D + 1, E <= 3.
 ```
 
 When a vulnerability is answered, `risk` changes for the services that have it, and for them only.
 
 **Groups**
 
+- The other arguments of the head make the groups: here, one per service.
 - What is counted is the ways in which the body holds, i.e. the values of all its variables. To count something else, conclude it in a rule of its own first, then count that.
 - `_` is refused in the body of a group, since it would not tell whether what it matches counts. Give it a name to count it.
 - A group without any value does not exist: there is no count of 0. For the services without risk, use `!risk(S, _, _)`.
-- `fn:min` and `fn:max` work on any values, in the order of comparisons.
+- `min` and `max` work on any values, in the order of comparisons.
 - Mind that a predicate cannot depend on itself through a group. For the shortest path, conclude distances up to a bound as above, then take the least.
 - When a change reaches a group, its results are computed again from its distinct values. A count costs the same whatever the size of the group.
 
 **An operation without result does not hold**: a division by 0, a value that is not an integer, or a result beyond 64 bits. The rule concludes nothing for these values, and there is no error.
 
-**Rules may count for ever**, e.g. `n(K) :- n(J), K = fn:plus(J, 1).` Give them a bound, as `E <= 3` above. Without one, the step ends when its budget is spent, and is undone.
+**Rules may count for ever**, e.g. `n(K) :- n(J), K = J + 1.` Give them a bound, as `E <= 3` above. Without one, the step ends when its budget is spent, and is undone.
 
 ## Rounds
 
@@ -130,17 +132,25 @@ lost(K, P) :- acts(J, Q), alarm(Q, P), next(J, K), J < K.
 
 `Compile` accepts such predicates when one of their arguments is a round:
 
-- the round of the head is the one of the body, or a later one, and then the rule says so, by a condition such as `J < K` or by `K = fn:plus(J, 1)`;
+- the round of the head is the one of the body, or a later one. The rule then has to say that it is later, since `next` could hold anything: by a condition such as `J < K` or by `K = J + 1`;
 - within a round, no predicate depends on itself.
 
-Each conclusion then rests on earlier ones, and the rules have a single meaning. These programs are close to those that LDL++ calls [XY-stratified](https://arxiv.org/abs/cs/0202001) (Section 2.3). The number of rounds is a matter of facts, here those of `next`. If you need a cycle within a round, write one predicate per round: `held_0`, `held_1`...
+Each conclusion then rests on earlier ones, and the rules have a single meaning. These programs are close to those that LDL++ calls [XY-stratified](https://arxiv.org/abs/cs/0202001) (Section 2.3). The number of rounds is a matter of facts, here those of `next`.
+
+**With `Options.Rounds`, a round may contain a cycle**, as long as it has no negation. For instance, who holds a machine reads at once the tokens that it stores, which open others:
+
+```prolog
+held(J, Q) :- held(J, P), reads(P, Q), !lost(J, Q).
+```
+
+Each round, from 0 to this last one, then has its own copy of the rules, and nothing is concluded at another. On the attacker [below](#a-word-on-performances), this changes neither the time of a step nor the memory. To compile takes longer: 0.9 ms instead of 0.2 ms, for 5 rounds.
 
 ## Rules that come and go
 
 To put a rule in and out while the engine runs, let a fact hold it:
 
 ```prolog
-exploitable(S, V) :- uses(S, L), vulnerable(L, V), active(/rule/12).
+exploitable(S, V) :- uses(S, L), vulnerable(L, V), active(rule12).
 ```
 
 For rules that the engine has never seen, compile the new program and give it the facts of the old engine:
@@ -170,12 +180,12 @@ The tests make programs and changes at random, and compare each step with an eva
 - **The first atom of a rule is where its evaluation starts.** The next ones are taken by how many of their arguments are known. Atoms that share no variable give all their pairs.
 - **Load many facts in several steps**, those that are negated first. A single step holds all its changes in memory.
 - **Values are never forgotten.** An engine numbers the values it meets, and keeps those of facts that left. If new names keep coming, start a new engine with `Save` from time to time.
-- **Several texts make one program**: `mangle.Parse(base, pack1, pack2)`.
+- **Several texts make one program**: read each one, and put their rules together.
 - An engine is not safe for concurrent use.
 
 ## A word on performances
 
-The rules of [`testdata/platform.mg`](testdata/platform.mg) follow an attacker for 5 rounds on a platform: libraries, vulnerabilities, triage, network, groups and roles. Its facts are drawn at random. Go 1.27 on two cores, one run:
+The rules of [`internal/platform/platform.dl`](internal/platform/platform.dl) follow an attacker for 5 rounds on a platform: libraries, vulnerabilities, triage, network, groups and roles. Its facts are drawn at random. Go 1.27 on two cores, one run:
 
 | | 1,000 services | 10,000 services | 100,000 services |
 |---|---|---|---|

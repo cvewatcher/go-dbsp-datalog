@@ -22,6 +22,7 @@ const budget = 1 << 20
 // Seen tells what a check has met.
 type Seen struct {
 	Refused, Firings bool
+	Bounded          bool // accepted because its rounds are
 	Shape, Steps     int
 	Program          datalog.Program
 	Facts            []datalog.Fact // at the end
@@ -41,10 +42,18 @@ func Engine(data []byte) (seen Seen, err error) {
 	seen.Shape, seen.Program = shape, p
 	seen.Firings = s.next(2) == 0
 	options := datalog.Options{Firings: seen.Firings}
+	if shape == Cycles || (shape == Rounds || shape == Almost) && s.next(2) == 0 {
+		options.Rounds = lastRound
+	}
+	// A round comes from the first argument of an input
+	beyond := func(f datalog.Fact) bool {
+		k := f.Args[0]
+		return options.Rounds > 0 && (k.Kind() != datalog.NumberKind || k.Number() < 0 || k.Number() > lastRound)
+	}
 
 	e, err := datalog.Compile(p, options)
 	if errors.Is(err, datalog.ErrProgram) {
-		if shape < Almost && !strings.Contains(err.Error(), "never holds") {
+		if shape != Almost && shape != Free && !strings.Contains(err.Error(), "never holds") {
 			return seen, fmt.Errorf("refused: %w\n%s", err, Text(p))
 		}
 		seen.Refused = true
@@ -54,6 +63,11 @@ func Engine(data []byte) (seen Seen, err error) {
 		return seen, err
 	}
 
+	first = slices.DeleteFunc(first, beyond)
+	if options.Rounds > 0 {
+		_, err := datalog.Compile(p, datalog.Options{})
+		seen.Bounded = err != nil
+	}
 	facts := map[string]datalog.Fact{}
 	for _, f := range first {
 		facts[f.String()] = f
@@ -65,6 +79,9 @@ func Engine(data []byte) (seen Seen, err error) {
 	for seen.Steps = 0; seen.Steps < 8 && (seen.Steps == 0 || len(s.bytes) > 0); seen.Steps++ {
 		if s.next(2) == 0 {
 			for _, f := range s.support(p, p.Rules[s.next(len(p.Rules))], binding{}, 3) {
+				if beyond(f) {
+					continue
+				}
 				facts[f.String()] = f
 				if err := e.Insert(f); err != nil {
 					return seen, err
@@ -73,6 +90,9 @@ func Engine(data []byte) (seen Seen, err error) {
 		}
 		for range 1 + s.next(8) {
 			f := s.fact(p)
+			if beyond(f) {
+				continue
+			}
 			if s.next(3) == 0 {
 				delete(facts, f.String())
 				err = e.Delete(f)
@@ -135,7 +155,7 @@ func Engine(data []byte) (seen Seen, err error) {
 			if !ever[fmt.Sprint(i)] {
 				continue
 			}
-			if r.Aggregate != nil {
+			if r.Groups() {
 				seen.Groups++
 			}
 			if r.Let != nil {

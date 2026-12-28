@@ -352,7 +352,7 @@ func (s *source) large() (*large, SeenLarge) {
 		for _, r := range level.rules {
 			if heads, _, _ := alone(r, known, false); len(heads) > 0 {
 				seen.Held++
-				if r.Aggregate != nil {
+				if r.Groups() {
 					seen.Groups++
 				}
 				if r.Let != nil {
@@ -413,7 +413,7 @@ func (s *source) value(round bool) datalog.Value {
 	case n < 14:
 		return datalog.Number(int64(n))
 	case n < 17:
-		return datalog.Name(fmt.Sprint("/n", n))
+		return datalog.Symbol(fmt.Sprint("n", n))
 	default:
 		return datalog.String(fmt.Sprint("s", n))
 	}

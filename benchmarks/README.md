@@ -25,8 +25,8 @@ It needs `souffle`, `z3`, a C compiler, Python with `pip install clingo`, and Ru
 | Case | Rules | Facts | Conclusions that are read |
 |---|---|---|---|
 | `closure` | 2: which node of a random graph reaches which, with 0.9 or 1.5 links by node | 270, 450 | all |
-| `triage` | 3: `programs/triage.mg` | 20,000 and more | exploitable vulnerabilities |
-| `attack` | 49: `testdata/platform.mg`, with a predicate for each round, as most engines ask for | 27,406 and 190,403 | moves, and what the attacker does |
+| `triage` | 3: `programs/triage.dl` | 20,000 and more | exploitable vulnerabilities |
+| `attack` | 49: `internal/platform/platform.dl`, with a predicate for each round, as most engines ask for | 27,406 and 190,403 | moves, and what the attacker does |
 | `rounds` | 22: the same, with rounds as facts | the same | the same |
 
 A change is followed by the one that undoes it. Small ones are an answer of the triage, a vulnerability, a connection, and an attacker that loses a service. Others take 10, 100 or 1,000 facts at random.

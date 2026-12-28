@@ -1,0 +1,3 @@
+uses(S, L) :- runs(S, L).
+uses(S, M) :- uses(S, L), calls(L, M).
+exploitable(S, V) :- uses(S, L), vulnerable(V, L), !answered(S, V).

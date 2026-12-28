@@ -1,0 +1,45 @@
+; What Parse reads, in ABNF (RFC 5234, and RFC 7405 for %s).
+;
+; A character is a code point of Unicode, and the text is in UTF-8. Besides this grammar, an
+; integer has to hold in 64 bits.
+
+; Datalog
+
+program     = *( gap clause ) gap [ "%" *in-comment ]
+clause      = head [ gap ":-" gap body ] gap "."
+body        = literal *( gap "," gap literal )
+atom        = predicate [ gap "(" gap [ term *( gap "," gap term ) gap ] ")" ]
+predicate   = identifier
+
+term        = variable / number / symbol / string
+variable    = ( %x41-5A / "_" ) *name-char            ; starts with an uppercase letter
+symbol      = identifier / "'" *( in-quotes / DQUOTE ) "'"
+string      = DQUOTE *( in-quotes / "'" ) DQUOTE
+number      = [ "-" ] 1*DIGIT
+identifier  = %x61-7A *name-char                      ; starts with a lowercase letter
+name-char   = ALPHA / DIGIT / "_"
+
+; Negation and comparisons
+
+literal     = [ "!" gap ] atom / comparison / operation
+comparison  = term gap ( "=" / "!=" / "<" / "<=" / ">" / ">=" ) gap term
+
+; Arithmetic and groups
+
+operation   = term gap "=" gap term gap ( "+" / "-" / "*" / "/" ) gap term
+operation   =/ term gap "=" gap term space %s"mod" space term
+head        = predicate [ gap "(" gap [ result *( gap "," gap result ) gap ] ")" ]
+result      = term / %s"count" gap "(" gap ")"
+result      =/ ( %s"sum" / %s"min" / %s"max" ) gap "(" gap variable gap ")"
+
+; Characters
+
+gap         = *( blank / comment )
+space       = 1*( blank / comment )
+blank       = %x20 / %x09 / %x0D / %x0A
+comment     = "%" *in-comment %x0A
+in-comment  = %x09 / %x0D / %x20-7E / non-ascii
+in-quotes   = %x20-21 / %x23-26 / %x28-5B / %x5D-7E / non-ascii / escape  ; neither " nor ' nor \
+escape      = "\" ( "\" / DQUOTE / "'" / %s"n" / %s"r" / %s"t" / %s"x" 2HEXDIG )
+
+non-ascii   = %x80-D7FF / %xE000-10FFFF

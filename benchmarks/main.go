@@ -27,7 +27,7 @@ func main() {
 	child := flag.String("run", "", "runs an engine in Go on the only case, for the command itself")
 	flag.Parse()
 
-	all := cases("..", *changes)
+	all := cases(*changes)
 	if *child != "" {
 		run := map[string]func(*Case) Run{"datalog": maintained, "scratch": scratch, "mangle": mangleEngine}[*child]
 		for _, c := range all {

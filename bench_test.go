@@ -1,11 +1,9 @@
 package datalog_test
 
 import (
-	_ "embed"
 	"flag"
 	"runtime"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -13,16 +11,15 @@ import (
 
 	datalog "github.com/cvewatcher/go-dbsp-datalog"
 	"github.com/cvewatcher/go-dbsp-datalog/internal/platform"
-	"github.com/cvewatcher/go-dbsp-datalog/mangle"
 )
 
-//go:embed testdata/platform.mg
-var rules string
-
-var services = flag.Int("services", 1000, "size of the platform of the benchmarks")
+var (
+	services = flag.Int("services", 1000, "size of the platform of the benchmarks")
+	rounds   = flag.Int("rounds", 0, "last round of the attacker, or 0 for rounds that only facts bound")
+)
 
 func program(b testing.TB) datalog.Program {
-	program, err := mangle.Parse(strings.NewReader(rules))
+	program, err := platform.Program()
 	require.NoError(b, err)
 	return program
 }
@@ -57,7 +54,7 @@ func BenchmarkCompile(b *testing.B) {
 	p := program(b)
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, err := datalog.Compile(p, datalog.Options{}); err != nil {
+		if _, err := datalog.Compile(p, datalog.Options{Rounds: *rounds}); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -74,7 +71,7 @@ func BenchmarkLoad(b *testing.B) {
 	runtime.ReadMemStats(&before)
 	var e *datalog.Engine
 	for b.Loop() {
-		e = load(b, p, datalog.Options{})
+		e = load(b, p, datalog.Options{Rounds: *rounds})
 	}
 	runtime.GC()
 	runtime.ReadMemStats(&after)
@@ -88,7 +85,7 @@ func BenchmarkLoad(b *testing.B) {
 func BenchmarkStep(b *testing.B) {
 	p := platform.New(*services)
 	for _, firings := range []bool{false, true} {
-		e := load(b, p, datalog.Options{Firings: firings})
+		e := load(b, p, datalog.Options{Firings: firings, Rounds: *rounds})
 		one := func(predicate string) datalog.Fact {
 			return p.Facts[predicate][p.Rand.IntN(len(p.Facts[predicate]))]
 		}
@@ -99,7 +96,7 @@ func BenchmarkStep(b *testing.B) {
 		}{
 			{"triage", func() ([]datalog.Fact, bool) { return []datalog.Fact{one("answered")}, true }},
 			{"publication", func() ([]datalog.Fact, bool) {
-				v := datalog.Name("/cve/new")
+				v := datalog.Symbol("cve_new")
 				return []datalog.Fact{
 					datalog.NewFact("vulnerable", v, platform.Name("library", p.Rand.IntN(max(400, *services/5)))),
 					datalog.NewFact("takeover", v),
@@ -132,8 +129,12 @@ func BenchmarkStep(b *testing.B) {
 						set = e.Delete
 					}
 					start := time.Now()
-					require.NoError(b, set(facts...))
-					require.NoError(b, e.Step(b.Context(), 1<<40, ""))
+					if err := set(facts...); err != nil {
+						b.Fatal(err)
+					}
+					if err := e.Step(b.Context(), 1<<40, ""); err != nil {
+						b.Fatal(err)
+					}
 					took = append(took, time.Since(start))
 				}
 				if back { // leave the platform as it was

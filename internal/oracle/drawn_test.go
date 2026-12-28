@@ -11,6 +11,7 @@ import (
 func Test_U_DrawnPrograms(t *testing.T) {
 	accepted, refused := [shapes]int{}, [shapes]int{}
 	var all Seen
+	bounded := 0
 	for seed := range uint64(4000) {
 		s, err := Engine(Seed(seed))
 		require.NoError(t, err, "seed %d", seed)
@@ -19,18 +20,22 @@ func Test_U_DrawnPrograms(t *testing.T) {
 			continue
 		}
 		accepted[s.Shape]++
+		if s.Bounded {
+			bounded++
+		}
 		all.Steps += s.Steps
 		all.Rules += s.Rules
 		all.Held += s.Held
 		all.Groups += s.Groups
 		all.Computed += s.Computed
 	}
-	t.Logf("accepted %v, refused %v, by shape; %d steps; %d rules out of %d held, %d with groups, %d with operations",
-		accepted, refused, all.Steps, all.Held, all.Rules, all.Groups, all.Computed)
+	t.Logf("accepted %v, refused %v, by shape; %d steps; %d rules out of %d held, %d with groups, %d with operations; %d programs need bounded rounds",
+		accepted, refused, all.Steps, all.Held, all.Rules, all.Groups, all.Computed, bounded)
 	for shape, n := range accepted {
 		require.GreaterOrEqual(t, n, 100, "programs of shape %d", shape)
 	}
 	require.GreaterOrEqual(t, refused[Free], 100, "free programs that are refused")
+	require.GreaterOrEqual(t, bounded, 50)
 	require.GreaterOrEqual(t, all.Groups, 100)
 	require.GreaterOrEqual(t, all.Computed, 100)
 }

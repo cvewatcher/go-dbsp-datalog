@@ -1,12 +1,25 @@
 package differential
 
 import (
+	"math/rand"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/cvewatcher/go-dbsp-datalog/internal/oracle"
 )
+
+// Texts that Mangle reads as well.
+func Test_U_Shared(t *testing.T) {
+	r := rand.New(rand.NewSource(1))
+	for range 5000 {
+		tape := make([]byte, 400)
+		for i := range tape {
+			tape[i] = byte(r.Intn(256))
+		}
+		require.NoError(t, Shared(tape))
+	}
+}
 
 func Test_U_Mangle(t *testing.T) {
 	n := 0

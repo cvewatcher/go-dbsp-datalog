@@ -16,9 +16,13 @@ import (
 type (
 	small  = [4]uint32
 	medium = [8]uint32
+	wide   = [12]uint32
 	large  = [16]uint32
+	huge   = [24]uint32
 
-	words interface{ small | medium | large }
+	words interface {
+		small | medium | wide | large | huge
+	}
 )
 
 func first[W words](w W, n int) []uint32 {
@@ -68,26 +72,24 @@ func build(p *checked, s *symbols, o Options) (circuit, error) {
 	for _, n := range p.arity {
 		arity = max(arity, n)
 	}
-	for _, r := range p.rules {
-		variables = max(variables, len(r.Variables()))
+	for _, r := range slices.Concat(p.rules, p.run) {
+		variables = max(variables, len(r.all()))
 	}
 	switch {
 	case arity <= len(small{}) && variables <= len(medium{}):
 		return compile[small, medium](p, s, o)
 	case arity <= len(medium{}) && variables <= len(large{}):
 		return compile[medium, large](p, s, o)
+	case arity <= len(wide{}) && variables <= len(huge{}):
+		return compile[wide, huge](p, s, o)
 	default:
 		return nil, fmt.Errorf("%w: a predicate has %d arguments and a rule %d variables, for at most %d and %d",
-			ErrLimit, arity, variables, len(medium{}), len(large{}))
+			ErrLimit, arity, variables, len(wide{}), len(huge{}))
 	}
 }
 
 func compile[F, B words](p *checked, s *symbols, o Options) (*compiled[F, B], error) {
-	c := &compiled[F, B]{
-		Circuit: dbsp.NewCircuit(),
-		arity:   p.arity,
-		inputs:  map[string]*dbsp.SetInput[F]{},
-	}
+	c := &compiled[F, B]{Circuit: dbsp.NewCircuit(), arity: p.arity, inputs: map[string]*dbsp.SetInput[F]{}}
 	c.always = dbsp.NewSetInput[F](c.Circuit, "always")
 	outside := newPlace[F, B](s, c.always.Stream, map[string]*dbsp.Stream[F]{})
 
@@ -138,7 +140,7 @@ func compile[F, B words](p *checked, s *symbols, o Options) (*compiled[F, B], er
 		// Those of a loop are found again outside of it, where they have no iteration
 		for i, r := range p.rules {
 			out := dbsp.NewOutput(outside.firings(r), r.String())
-			c.fired = append(c.fired, firing[B]{i, len(r.Variables()), out})
+			c.fired = append(c.fired, firing[B]{i, len(r.all()), out})
 		}
 	}
 	return c, c.Build()

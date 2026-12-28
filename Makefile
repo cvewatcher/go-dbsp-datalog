@@ -18,7 +18,7 @@ functional:
 
 .PHONY: cover
 cover:
-	go test -run '^(Test_U_|Example|Fuzz)' -coverprofile=cover.out -coverpkg .,./mangle ./...
+	go test -run '^(Test_U_|Example|Fuzz)' -coverprofile=cover.out -coverpkg . ./...
 	go tool cover -html=cover.out -o cover.html
 
 .PHONY: fuzz

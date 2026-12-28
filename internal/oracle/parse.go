@@ -4,10 +4,8 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"reflect"
-	"strings"
 
 	datalog "github.com/cvewatcher/go-dbsp-datalog"
-	"github.com/cvewatcher/go-dbsp-datalog/mangle"
 )
 
 // Seed gives the bytes of a first program for FuzzEngine.
@@ -22,11 +20,11 @@ func Seed(seed uint64) []byte {
 
 // Texts are the first ones of FuzzParse.
 var Texts = []string{
-	"Decl a(X).\nDecl b(X, Y).\np(X) :- a(X), !b(X, _), X != 3, X < 4.",
-	`p(/a/b, "c\n", -1). q(X) :- p(X, Y, Z), Y = X, :ge(Z, 2). # note`,
-	"p(K, X) :- p(J, X), next(J, K), J < K.",
-	"Decl a(X) descr [doc(\"x\")] bound [/name].",
-	"p(X) :- q(X, Y) |> do fn:group_by(X), let N = fn:count().",
+	"p(X) :- a(X), !b(X, _), X != 3, X < 4.",
+	`p(a, "c\n", -1, 'A "b"'). q(X) :- p(X, Y, Z), Y = X, Z >= 2. % note`,
+	"p(K, X) :- p(J, X), next(_, K), K = J + 1, 0 = K mod 2.",
+	"p(X, count(), sum(Y)) :- q(X, Y).",
+	`p("\x00\xff\'").q:-p(_).`,
 }
 
 // Parse checks that a program that is read is the one that it writes.
@@ -34,17 +32,18 @@ func Parse(text string) error {
 	if len(text) > MaxSize {
 		return nil
 	}
-	p, err := mangle.Parse(strings.NewReader(text))
+	rules, err := datalog.Parse(text)
 	if err != nil {
 		return nil
 	}
+	p := datalog.Program{Rules: rules}
 	written := Text(p)
-	again, err := mangle.Parse(strings.NewReader(written))
+	again, err := datalog.Parse(written)
 	if err != nil {
 		return fmt.Errorf("%w: %q", err, written)
 	}
-	if !reflect.DeepEqual(p.Rules, again.Rules) {
-		return fmt.Errorf("%q is read as %v", written, again.Rules)
+	if !reflect.DeepEqual(rules, again) {
+		return fmt.Errorf("%q is read as %v", written, again)
 	}
 	_, _ = datalog.Compile(p, datalog.Options{})
 	return nil

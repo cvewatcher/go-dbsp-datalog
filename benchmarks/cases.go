@@ -4,14 +4,10 @@ import (
 	"embed"
 	"fmt"
 	"math/rand/v2"
-	"os"
-	"path/filepath"
 	"slices"
-	"strings"
 
 	datalog "github.com/cvewatcher/go-dbsp-datalog"
 	"github.com/cvewatcher/go-dbsp-datalog/internal/platform"
-	"github.com/cvewatcher/go-dbsp-datalog/mangle"
 )
 
 //go:embed programs
@@ -35,22 +31,20 @@ type Step struct {
 
 func (s Step) undone() Step { return Step{s.Event, s.Delete, s.Insert} }
 
-func read(text []byte, err error) datalog.Program {
-	if err != nil {
-		panic(err)
-	}
-	p, err := mangle.Parse(strings.NewReader(string(text)))
-	if err != nil {
-		panic(err)
-	}
-	return p
+func read(name string, inputs ...datalog.Relation) datalog.Program {
+	text, err := programs.ReadFile("programs/" + name + ".dl")
+	must(err)
+	rules, err := datalog.Parse(string(text))
+	must(err)
+	return datalog.Program{Inputs: inputs, Rules: rules}
 }
 
-func cases(root string, changes int) (all []*Case) {
+func cases(changes int) (all []*Case) {
 	for _, degree := range []float64{0.9, 1.5} {
 		all = append(all, closure(300, degree, changes))
 	}
-	attacker := read(os.ReadFile(filepath.Join(root, "testdata/platform.mg"))) // #nosec G304 -- ours
+	attacker, err := platform.Program()
+	must(err)
 	for _, n := range []int{1000, 10000} {
 		p := platform.New(n)
 		all = append(all, triage(p, n, changes))
@@ -73,7 +67,7 @@ func cases(root string, changes int) (all []*Case) {
 // closure is a directed graph drawn at random, whose links are cut one at a time.
 func closure(n int, degree float64, changes int) *Case {
 	r := rand.New(rand.NewPCG(1, 2)) // #nosec G404 -- the same at each run
-	c := &Case{Name: fmt.Sprintf("closure/degree=%v", degree), Program: read(programs.ReadFile("programs/closure.mg")), Outputs: []string{"path"}}
+	c := &Case{Name: fmt.Sprintf("closure/degree=%v", degree), Program: read("closure", datalog.Relation{Predicate: "edge", Arity: 2}), Outputs: []string{"path"}}
 	var edges []datalog.Fact
 	seen := map[string]bool{}
 	for len(edges) < int(float64(n)*degree) {
@@ -92,7 +86,13 @@ func closure(n int, degree float64, changes int) *Case {
 }
 
 func triage(p *platform.Platform, n, changes int) *Case {
-	c := &Case{Name: fmt.Sprintf("triage/services=%d", n), Program: read(programs.ReadFile("programs/triage.mg")), Outputs: []string{"exploitable"}}
+	inputs := []datalog.Relation{
+		{Predicate: "runs", Arity: 2},
+		{Predicate: "calls", Arity: 2},
+		{Predicate: "vulnerable", Arity: 2},
+		{Predicate: "answered", Arity: 2},
+	}
+	c := &Case{Name: fmt.Sprintf("triage/services=%d", n), Program: read("triage", inputs...), Outputs: []string{"exploitable"}}
 	c.platform(p, n, changes, "answer", "vulnerability")
 	return c
 }

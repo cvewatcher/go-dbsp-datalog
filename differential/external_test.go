@@ -26,24 +26,19 @@ import (
 func flat(p datalog.Program) datalog.Program {
 	n := datalog.Program{Inputs: p.Inputs}
 	for i, r := range p.Rules {
-		if r.Aggregate != nil {
+		if r.Groups() {
 			body := r
-			body.Head, body.Aggregate = datalog.Atom{Predicate: fmt.Sprint("group", i)}, nil
+			body.Head = datalog.Atom{Predicate: fmt.Sprint("group", i)}
 			for _, v := range body.Variables() {
 				body.Head.Args = append(body.Head.Args, datalog.Var(v))
 			}
-			for _, x := range r.Aggregate.Results { // maybe the name of a value that is there
-				if x.Of.Variable != "" && !slices.Contains(body.Head.Args, x.Of) {
-					body.Head.Args = append(body.Head.Args, x.Of)
-				}
-			}
-			for _, x := range r.Aggregate.By {
-				if !slices.Contains(body.Head.Args, x) {
-					body.Head.Args = append(body.Head.Args, x)
+			for _, t := range r.Head.Args { // maybe the name of a value that is there
+				if v := datalog.Var(t.Variable); t.Variable != "" && !slices.Contains(body.Head.Args, v) {
+					body.Head.Args = append(body.Head.Args, v)
 				}
 			}
 			n.Rules = append(n.Rules, body)
-			r = datalog.Rule{Head: r.Head, Body: []datalog.Atom{body.Head}, Aggregate: r.Aggregate}
+			r = datalog.Rule{Head: r.Head, Body: []datalog.Atom{body.Head}}
 		}
 		n.Rules = append(n.Rules, r)
 	}
@@ -228,45 +223,62 @@ func souffle(t *testing.T, all []*Case) {
 	}
 }
 
-// Test_F_PlantedFaults breaks copies of the module. Those of the first kind are in the parser.
-// The others are shared by the compiler and by the oracle of its own tests, which thus
+// Test_F_PlantedFaults breaks copies of the module. The first ones are in the parser. The
+// others are shared by the compiler and by the oracle of its own tests, which thus
 // cannot see them: this is what other engines are for.
 func Test_F_PlantedFaults(t *testing.T) {
 	type edit struct{ file, old, new string }
-	for _, fault := range []struct {
-		name, test string
-		edits      []edit
+	var tests = map[string]struct {
+		test  string
+		edits []edit
 	}{
-		{"an aggregate is ignored", "Test_U_Grammar", []edit{{"mangle/mangle.go", "c.Transform != nil", "false"}}},
-		{"the arguments of an operation are exchanged", "Test_U_Grammar", []edit{{"mangle/mangle.go", "Left: terms[1], Right: terms[2]", "Left: terms[2], Right: terms[1]"}}},
-		{"a third argument is ignored", "Test_U_Grammar", []edit{{"mangle/mangle.go", "len(f.Args) != 2", "len(f.Args) < 2"}}},
-		{"a second transform is ignored", "Test_U_Grammar", []edit{{"mangle/mangle.go", "t.Next != nil", "false"}}},
-		{"a remainder is that of the opposite", "Test_U_Mangle", []edit{
-			{"arithmetic.go", "return a % b, true", "return -a % b, true"},
-			{"internal/oracle/model.go", "a.Rem(a, b)", "a.Rem(a.Neg(a), b)"},
-		}},
-		{"the time of a fact is ignored", "Test_U_Grammar", []edit{{"mangle/mangle.go", "c.HeadTime != nil", "false"}}},
-		{"bounds are ignored", "Test_U_Grammar", []edit{{"mangle/mangle.go", "len(d.Bounds) > 0 || d.Constraints != nil", "false"}}},
-		{"a comparison is read as another", "Test_U_Grammar", []edit{{"mangle/mangle.go", "datalog.GreaterOrEqual", "datalog.Greater"}}},
-		{"a comparison is read backwards", "Test_U_Grammar", []edit{{"mangle/mangle.go", "Left: a, Op: op, Right: b", "Left: b, Op: op, Right: a"}}},
-		{"a string is read as a name", "Test_U_Grammar", []edit{{"mangle/mangle.go", "datalog.String(x.Symbol)", "datalog.Name(x.Symbol)"}}},
-		{"a quote is not escaped", "Test_U_Grammar", []edit{{"program.go", "`\"`, `\\\"`, ", ""}}},
-		{"<= is <", "Test_U_Mangle", []edit{
-			{"program.go", "return order <= 0", "return order < 0"},
-			{"internal/oracle/model.go", "datalog.LessOrEqual: order <= 0", "datalog.LessOrEqual: order < 0"},
-		}},
-		{"!= is always met", "Test_U_Mangle", []edit{
-			{"rule.go", "return value(x[0], b) != value(x[1], b)", "return true"},
-			{"internal/oracle/model.go", "datalog.Different: order != 0", "datalog.Different: true"},
-		}},
-	} {
-		t.Run(fault.name, func(t *testing.T) {
+		"a comparison is read as another": {
+			test:  "Test_U_Syntax",
+			edits: []edit{{"parse.go", "Different, LessOrEqual, GreaterOrEqual, Equal", "Different, LessOrEqual, Equal, Greater"}},
+		},
+		"the arguments of an operation are exchanged": {
+			test:  "Test_U_Syntax",
+			edits: []edit{{"parse.go", "Left: right, Right: p.term()", "Right: right, Left: p.term()"}},
+		},
+		"mod does not need a gap": {
+			test:  "Test_U_Syntax",
+			edits: []edit{{"parse.go", "string(Remainder)) && p.gap()", "string(Remainder))"}},
+		},
+		"a string is read as a symbol": {
+			test:  "Test_U_Shared",
+			edits: []edit{{"parse.go", "Const(String(p.quoted()))", "Const(Symbol(p.quoted()))"}},
+		},
+		"a negation is forgotten": {
+			test:  "Test_U_Shared",
+			edits: []edit{{"parse.go", "r.Not = append(r.Not, p.atom())", "r.Body = append(r.Body, p.atom())"}},
+		},
+		"a remainder is that of the opposite": {
+			test: "Test_U_Mangle",
+			edits: []edit{
+				{"arithmetic.go", "return a % b, true", "return -a % b, true"},
+				{"internal/oracle/model.go", "a.Rem(a, b)", "a.Rem(a.Neg(a), b)"},
+			},
+		},
+		"<= is <": {
+			test: "Test_U_Mangle",
+			edits: []edit{
+				{"program.go", "return order <= 0", "return order < 0"},
+				{"internal/oracle/model.go", "datalog.LessOrEqual: order <= 0", "datalog.LessOrEqual: order < 0"},
+			},
+		},
+		"!= is always met": {
+			test: "Test_U_Mangle",
+			edits: []edit{
+				{"rule.go", "return value(x[0], b) != value(x[1], b)", "return true"},
+				{"internal/oracle/model.go", "datalog.Different: order != 0", "datalog.Different: true"},
+			},
+		},
+	}
+	for name, fault := range tests {
+		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
 			require.NoError(t, os.CopyFS(dir, os.DirFS("..")))
-			library, err := filepath.Abs("../../go-dbsp")
-			require.NoError(t, err)
-			edits := append(fault.edits, edit{"differential/go.mod", "../../go-dbsp", library})
-			for _, e := range edits {
+			for _, e := range fault.edits {
 				name := filepath.Join(dir, e.file)
 				b, err := os.ReadFile(name)
 				require.NoError(t, err)
@@ -290,33 +302,27 @@ func atom(f datalog.Fact) datalog.Atom {
 	return a
 }
 
-var sign = map[datalog.Arithmetic]string{
-	datalog.Sum: "+", datalog.Difference: "-", datalog.Product: "*", datalog.Quotient: "/", datalog.Remainder: "%",
-}
-
-var words = map[datalog.Reducer]string{datalog.Count: "count", datalog.Total: "sum", datalog.Least: "min", datalog.Greatest: "max"}
-
-func souffleGroup(x datalog.Result, atom, of, _ string) string {
-	if x.Op == datalog.Count {
+func souffleGroup(t datalog.Term, name, atom, of, _ string) string {
+	if t.Reducer == datalog.Count {
 		of = ""
 	}
-	return fmt.Sprintf("%s = %s %s : { %s }", x.Variable, words[x.Op], of, atom)
+	return fmt.Sprintf("%s = %s %s : { %s }", name, t.Reducer, of, atom)
 }
 
-func clingoGroup(x datalog.Result, atom, of, all string) string {
+func clingoGroup(t datalog.Term, name, atom, of, all string) string {
 	switch {
-	case x.Op == datalog.Count && all == "":
+	case t.Reducer == datalog.Count && all == "":
 		of = "1"
-	case x.Op == datalog.Count:
+	case t.Reducer == datalog.Count:
 		of = all
-	case x.Op == datalog.Total && all != "":
+	case t.Reducer == datalog.Total && all != "":
 		of += "," + all
 	}
-	return fmt.Sprintf("%s = #%s { %s : %s }", x.Variable, words[x.Op], of, atom)
+	return fmt.Sprintf("%s = #%s { %s : %s }", name, t.Reducer, of, atom)
 }
 
 // prolog writes a rule with a prefix for its predicates, and with this negation.
-func prolog(r datalog.Rule, prefix, not string, group func(x datalog.Result, atom, of, all string) string) string {
+func prolog(r datalog.Rule, prefix, not string, group func(t datalog.Term, name, atom, of, all string) string) string {
 	var parts []string
 	for _, a := range r.Body {
 		parts = append(parts, prefix+a.String())
@@ -328,31 +334,31 @@ func prolog(r datalog.Rule, prefix, not string, group func(x datalog.Result, ato
 		parts = append(parts, w.String())
 	}
 	for _, l := range r.Let {
-		parts = append(parts, fmt.Sprintf("%v = %v %s %v", l.Result, l.Left, sign[l.Op], l.Right))
+		parts = append(parts, strings.ReplaceAll(l.String(), " mod ", " % "))
 	}
-	if r.Aggregate != nil { // the body is a single atom: see flat
+	head := datalog.Atom{Predicate: r.Head.Predicate, Args: slices.Clone(r.Head.Args)}
+	if r.Groups() { // the body is a single atom: see flat
 		// What makes the group is shared with the rule, and the rest has names of its own
 		inside := datalog.Atom{Predicate: prefix + r.Body[0].Predicate}
 		var all, same []string
-		of := func(t datalog.Term) datalog.Term {
-			if t.Variable != "" {
-				t.Variable = "I" + t.Variable
-			}
-			return t
-		}
 		for _, t := range r.Body[0].Args {
-			inside.Args = append(inside.Args, of(t))
-			all = append(all, of(t).Variable)
-			if slices.Contains(r.Aggregate.By, t) {
-				same = append(same, fmt.Sprintf(", %v = %v", of(t), t))
+			own := "I" + t.Variable
+			inside.Args = append(inside.Args, datalog.Var(own))
+			all = append(all, own)
+			if slices.Contains(r.Head.Args, t) {
+				same = append(same, fmt.Sprintf(", %s = %v", own, t))
 			}
 		}
-		for _, x := range r.Aggregate.Results {
-			parts = append(parts, group(x, inside.String()+strings.Join(same, ""), of(x.Of).String(), strings.Join(all, ",")))
+		for i, t := range r.Head.Args {
+			if t.Reducer != "" {
+				name := fmt.Sprint("G", i)
+				head.Args[i] = datalog.Var(name)
+				parts = append(parts, group(t, name, inside.String()+strings.Join(same, ""), "I"+t.Variable, strings.Join(all, ",")))
+			}
 		}
 	}
 	if parts == nil {
-		return prefix + r.Head.String() + "."
+		return prefix + head.String() + "."
 	}
-	return prefix + r.Head.String() + " :- " + strings.Join(parts, ", ") + "."
+	return prefix + head.String() + " :- " + strings.Join(parts, ", ") + "."
 }

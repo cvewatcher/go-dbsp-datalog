@@ -1,0 +1,17 @@
+; Texts of Datalog that Mangle also reads, with the same meaning. Mangle has other comments
+; and other symbols, and needs a space before a negative number, as <- is one of its signs.
+
+program     = *( clause nl )
+clause      = atom [ ows ":-" ows literal *( ows "," ows literal ) ] ows "."
+literal     = [ "!" ows ] atom / term " " comparison " " term
+atom        = predicate "(" [ ows term *( ows "," ows term ) ] ")"
+predicate   = %s"p" / %s"q_1" / %s"aB"
+comparison  = "=" / "!=" / "<" / "<=" / ">" / ">="
+term        = "_" / variable / number / string
+variable    = %x41-5A *3( ALPHA / DIGIT )
+number      = [ "-" ] 1*18DIGIT
+string      = DQUOTE *5( %x20-21 / %x23-5B / %x5D-7E / escape ) DQUOTE
+escape      = "\" ( %s"n" / %s"t" / DQUOTE / "'" / "\" / %s"x" %x30-37 hexdigit )
+hexdigit    = DIGIT / %x61-66
+ows         = *2( " " / %x0A / %x09 )
+nl          = %x0A

@@ -52,7 +52,7 @@ func Perfect(p datalog.Program, facts []datalog.Fact) (*Model, bool) {
 		m, total := alternate(p, all)
 		next := NewModel()
 		for _, r := range p.Rules {
-			if r.Aggregate != nil {
+			if r.Groups() {
 				grouped(r, m, func(b binding, _ []binding) { next.add(b.fill(r.Head)) })
 			}
 		}
@@ -84,7 +84,7 @@ func least(p datalog.Program, facts []datalog.Fact, absent *Model) *Model {
 	for more := true; more; {
 		more = false
 		for _, r := range p.Rules {
-			if r.Aggregate != nil {
+			if r.Groups() {
 				continue
 			}
 			var found []datalog.Fact
@@ -102,13 +102,13 @@ type binding map[string]datalog.Value
 func (b binding) fill(a datalog.Atom) datalog.Fact {
 	f := datalog.Fact{Predicate: a.Predicate}
 	for _, t := range a.Args {
-		switch v, ok := b[t.Variable]; {
+		switch {
+		case t.Reducer != "":
+			f.Args = append(f.Args, b[t.String()])
 		case t.Variable == "":
 			f.Args = append(f.Args, t.Constant)
-		case ok:
-			f.Args = append(f.Args, v)
 		default:
-			f.Args = append(f.Args, datalog.Name(datalog.Any))
+			f.Args = append(f.Args, b[t.Variable])
 		}
 	}
 	return f
@@ -117,7 +117,9 @@ func (b binding) fill(a datalog.Atom) datalog.Fact {
 // match completes the binding for the atom to be the fact.
 func (b binding) match(a datalog.Atom, f datalog.Fact) (binding, bool) {
 	n := binding{}
-	maps.Copy(n, b)
+	for k, v := range b {
+		n[k] = v
+	}
 	for i, t := range a.Args {
 		if t.Variable == datalog.Any {
 			continue
@@ -163,36 +165,40 @@ func instances(r datalog.Rule, m, absent *Model, yield func(binding)) {
 	join(0, binding{})
 }
 
-// grouped calls yield for each group of the rule, with its results and its instances.
+// grouped calls yield for each group of the rule, with its results and its instances. The
+// result of sum(Y) has this name.
 func grouped(r datalog.Rule, m *Model, yield func(binding, []binding)) {
+	by := datalog.Atom{Args: slices.Clone(r.Head.Args)}
+	by.Args = slices.DeleteFunc(by.Args, func(t datalog.Term) bool { return t.Reducer != "" })
 	groups, seen := map[string][]binding{}, map[string]bool{}
 	instances(r, m, m, func(b binding) {
 		if s := fmt.Sprint(b); !seen[s] { // fmt sorts the keys
 			seen[s] = true
-			k := fmt.Sprint(b.fill(datalog.Atom{Args: r.Aggregate.By}))
+			k := b.fill(by).String()
 			groups[k] = append(groups[k], b)
 		}
 	})
 next:
 	for _, all := range groups {
 		g := binding{}
-		for _, t := range r.Aggregate.By {
-			if t.Variable != "" {
-				g[t.Variable] = all[0][t.Variable]
+		for _, t := range r.Head.Args {
+			if t.Reducer == "" {
+				if t.Variable != "" {
+					g[t.Variable] = all[0][t.Variable]
+				}
+				continue
 			}
-		}
-		for _, x := range r.Aggregate.Results {
 			var values []datalog.Value
 			for _, b := range all {
-				values = append(values, b.fill(datalog.Atom{Args: []datalog.Term{x.Of}}).Args[0])
+				values = append(values, b[t.Variable])
 			}
-			switch x.Op {
+			switch t.Reducer {
 			case datalog.Count:
-				g[x.Variable] = datalog.Number(int64(len(all)))
+				g[t.String()] = datalog.Number(int64(len(all)))
 			case datalog.Least:
-				g[x.Variable] = slices.MinFunc(values, datalog.Value.Compare)
+				g[t.String()] = slices.MinFunc(values, datalog.Value.Compare)
 			case datalog.Greatest:
-				g[x.Variable] = slices.MaxFunc(values, datalog.Value.Compare)
+				g[t.String()] = slices.MaxFunc(values, datalog.Value.Compare)
 			case datalog.Total:
 				sum := new(big.Int)
 				for _, v := range values {
@@ -204,7 +210,7 @@ next:
 				if !sum.IsInt64() {
 					continue next
 				}
-				g[x.Variable] = datalog.Number(sum.Int64())
+				g[t.String()] = datalog.Number(sum.Int64())
 			}
 		}
 		yield(g, all)
@@ -310,11 +316,19 @@ func firings(p datalog.Program, m *Model) map[string]bool {
 		fire := func(head, b binding) {
 			f := datalog.Firing{Rule: i, Head: head.fill(r.Head)}
 			for _, a := range r.Body {
-				f.Body = append(f.Body, b.fill(a))
+				body := datalog.Atom{Predicate: a.Predicate}
+				for i, v := range b.fill(a).Args {
+					t := datalog.Const(v)
+					if a.Args[i].Variable == datalog.Any {
+						t = a.Args[i]
+					}
+					body.Args = append(body.Args, t)
+				}
+				f.Body = append(f.Body, body)
 			}
 			all[text(f)] = true
 		}
-		if r.Aggregate == nil {
+		if !r.Groups() {
 			instances(r, m, m, func(b binding) { fire(b, b) })
 			continue
 		}

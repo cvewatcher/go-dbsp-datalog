@@ -6,8 +6,7 @@
 // appeared or left.
 //
 // The conclusions are those of the perfect model of the program, i.e. what a
-// stratified Datalog program means. Rules have no function that makes new values,
-// so that the conclusions are always in finite number.
+// stratified Datalog program means.
 //
-// Package mangle reads programs from text.
+// Parse reads rules from text, whose notation is Grammar.
 package datalog

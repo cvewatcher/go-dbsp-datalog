@@ -10,11 +10,12 @@ import (
 type checked struct {
 	arity map[string]int
 	input map[string]bool
-	rules []Rule // without equalities, see simplify
+	rules []clean
+	run   []clean // the rules to compile: those of level, where rounds may have a copy each
 	level []cluster
 }
 
-func check(p Program) (*checked, error) {
+func check(p Program, rounds int) (*checked, error) {
 	c := &checked{
 		arity: map[string]int{},
 		input: map[string]bool{},
@@ -63,16 +64,95 @@ func check(p Program) (*checked, error) {
 		return nil, errors.Join(faults...)
 	}
 
-	var err error
-	if c.level, err = levels(c.rules); err != nil {
+	if err := c.order(rounds); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrProgram, err)
 	}
 	return c, nil
 }
 
+// order puts the rules in clusters. Those that depend on their own negation have to go by
+// rounds, which have a copy of the rules each when they are bounded.
+func (c *checked) order(last int) (err error) {
+	c.run = c.rules
+	if c.level, err = levels(c.rules); err != nil {
+		return err
+	}
+	copied := map[int]bool{}
+	var copies []clean
+	for _, l := range c.level {
+		if !l.negates {
+			continue
+		}
+		if last <= 0 {
+			if err := rounds(l, c.rules); err != nil {
+				return err
+			}
+			continue
+		}
+		all, round, err := unroll(l, c.rules, last, separatorOf(c.arity))
+		if err != nil {
+			return err
+		}
+		copies = append(copies, all...)
+		for _, i := range l.rules {
+			copied[i] = true
+			// For Firings, which read the rule itself
+			r := &c.rules[i]
+			k := r.Head.Args[round[r.Head.Predicate]]
+			r.Where = append(slices.Clone(r.Where),
+				Condition{Const(Number(0)), LessOrEqual, k},
+				Condition{k, LessOrEqual, Const(Number(int64(last)))},
+			)
+		}
+	}
+	if copies == nil {
+		return nil
+	}
+	c.run = copies
+	for i, r := range c.rules {
+		if !copied[i] {
+			c.run = append(c.run, r)
+		}
+	}
+	c.level, err = levels(c.run)
+	return err
+}
+
+// clean is a rule without equalities. When its head has aggregates, a variable takes the
+// place of each, and the group tells what gives its value.
+type clean struct {
+	Rule
+	group *group
+}
+
+type group struct {
+	by      []Term // variables whose values make a group, or none for a single one
+	results []result
+}
+
+type result struct {
+	variable string // e.g. sum(Y), which is not the name of another one
+	op       Reducer
+	of       Term // but for Count
+}
+
+// all lists the variables, those of the group being the last ones.
+func (r clean) all() []string {
+	all := r.Variables()
+	if r.group != nil {
+		for _, x := range r.group.results {
+			all = append(all, x.variable)
+		}
+	}
+	return all
+}
+
 // simplify replaces what equals something else, and checks that every variable gets
 // its values from Body.
-func simplify(r Rule) (Rule, error) {
+func simplify(r Rule) (clean, error) {
+	if err := r.aggregates(); err != nil {
+		return clean{}, err
+	}
 	same := map[string]Term{}
 	value := func(t Term) Term {
 		for t.Variable != "" {
@@ -88,10 +168,10 @@ func simplify(r Rule) (Rule, error) {
 	var where []Condition
 	for _, w := range r.Where {
 		if !w.Op.known() {
-			return Rule{}, fmt.Errorf("no comparison %q", w.Op)
+			return clean{}, fmt.Errorf("no comparison %q", w.Op)
 		}
 		if w.Left.isAny() || w.Right.isAny() {
-			return Rule{}, fmt.Errorf("%s has no value to compare", Any)
+			return clean{}, fmt.Errorf("%s has no value to compare", Any)
 		}
 		if w.Op != Equal {
 			where = append(where, w)
@@ -105,52 +185,93 @@ func simplify(r Rule) (Rule, error) {
 		case b.Variable != "":
 			same[b.Variable] = a
 		default:
-			return Rule{}, errors.New("never holds")
+			return clean{}, errors.New("never holds")
 		}
 	}
 
-	replace := func(args []Term) []Term {
-		all := make([]Term, len(args))
-		for i, t := range args {
-			all[i] = value(t)
-		}
-		return all
-	}
 	atoms := func(all []Atom) (same []Atom) {
 		for _, a := range all {
-			same = append(same, Atom{a.Predicate, replace(a.Args)})
+			args := make([]Term, len(a.Args))
+			for i, t := range a.Args {
+				args[i] = value(t)
+			}
+			same = append(same, Atom{a.Predicate, args})
 		}
 		return
 	}
-	s := Rule{
-		Head: atoms([]Atom{r.Head})[0],
-		Body: atoms(r.Body),
-		Not:  atoms(r.Not),
-	}
+	s := clean{Rule: Rule{Body: atoms(r.Body), Not: atoms(r.Not)}}
 	for _, w := range where {
 		s.Where = append(s.Where, Condition{value(w.Left), w.Op, value(w.Right)})
 	}
 	for _, l := range r.Let {
 		if !l.Op.known() {
-			return Rule{}, fmt.Errorf("no operation %q", l.Op)
+			return clean{}, fmt.Errorf("no operation %q", l.Op)
 		}
 		if l.Result.isAny() {
-			return Rule{}, fmt.Errorf("%s is not a name for the result of %s", Any, l.Op)
+			return clean{}, fmt.Errorf("%s is not a name for the result of %s", Any, l.Op)
 		}
 		s.Let = append(s.Let, Let{value(l.Result), l.Op, value(l.Left), value(l.Right)})
 	}
-	if r.Aggregate != nil {
-		s.Aggregate = &Aggregate{By: replace(r.Aggregate.By)}
-		for _, x := range r.Aggregate.Results {
-			x.Of = value(x.Of)
-			s.Aggregate.Results = append(s.Aggregate.Results, x)
+
+	if !r.Groups() {
+		s.Head = atoms([]Atom{r.Head})[0]
+		return s, s.bound()
+	}
+	s.Head.Predicate, s.group = r.Head.Predicate, &group{}
+	for _, t := range r.Head.Args {
+		if t.Reducer == "" {
+			t = value(t)
+			if t.Variable != "" && !slices.Contains(s.group.by, t) {
+				s.group.by = append(s.group.by, t)
+			}
+			s.Head.Args = append(s.Head.Args, t)
+			continue
 		}
+		x := result{variable: t.String(), op: t.Reducer}
+		if t.Reducer != Count {
+			x.of = value(Var(t.Variable))
+		}
+		if !slices.Contains(s.group.results, x) {
+			s.group.results = append(s.group.results, x)
+		}
+		s.Head.Args = append(s.Head.Args, Var(x.variable))
 	}
 	return s, s.bound()
 }
 
+// aggregates checks that they are in the head, and well formed.
+func (r Rule) aggregates() error {
+	for _, t := range r.Head.Args {
+		if t.Reducer == "" {
+			continue
+		}
+		if !t.Reducer.known() {
+			return fmt.Errorf("no aggregate %q", t.Reducer)
+		}
+		if (t.Reducer == Count) != (t.Variable == "") {
+			return fmt.Errorf("%v: count takes no variable, and the others take one", t)
+		}
+	}
+	var others []Term
+	for _, a := range slices.Concat(r.Body, r.Not) {
+		others = append(others, a.Args...)
+	}
+	for _, w := range r.Where {
+		others = append(others, w.Left, w.Right)
+	}
+	for _, l := range r.Let {
+		others = append(others, l.Result, l.Left, l.Right)
+	}
+	for _, t := range others {
+		if t.Reducer != "" {
+			return fmt.Errorf("%v is not in the head", t)
+		}
+	}
+	return nil
+}
+
 // bound checks that every variable has a value where it is read.
-func (r Rule) bound() error {
+func (r clean) bound() error {
 	known := map[string]bool{"": true}
 	for _, a := range r.Body {
 		for _, t := range a.Args {
@@ -188,7 +309,7 @@ func (r Rule) bound() error {
 			return err
 		}
 	}
-	if r.Aggregate == nil {
+	if r.group == nil {
 		return check(r.Head.Args...)
 	}
 
@@ -200,31 +321,10 @@ func (r Rule) bound() error {
 			return fmt.Errorf("%s in a group: give it a name to count its values, or leave it out by another rule", Any)
 		}
 	}
-	if err := check(r.Aggregate.By...); err != nil {
-		return err
-	}
-	results := map[string]bool{"": true}
-	for _, t := range r.Aggregate.By {
-		results[t.Variable] = true
-	}
-	for _, x := range r.Aggregate.Results {
-		if !x.Op.known() {
-			return fmt.Errorf("no reducer %q", x.Op)
-		}
-		if x.Op != Count {
-			if err := check(x.Of); err != nil {
-				return err
-			}
-		}
-		if x.Variable == Any || results[x.Variable] || known[x.Variable] {
-			return fmt.Errorf("%q cannot name the result of %s: it needs a name of its own", x.Variable, x.Op)
-		}
-		results[x.Variable] = true
-	}
-	for _, t := range r.Head.Args {
-		if !results[t.Variable] {
-			return fmt.Errorf("%s has no single value in a group", t.Variable)
+	for _, x := range r.group.results {
+		if err := check(x.of); err != nil {
+			return err
 		}
 	}
-	return nil
+	return check(r.group.by...)
 }

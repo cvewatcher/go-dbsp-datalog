@@ -17,6 +17,12 @@ type Options struct {
 
 	// Firings is to also know which rules hold, and for which values.
 	Firings bool
+
+	// Rounds bounds those of the predicates that depend on their own negation, when it is
+	// above 0: they then go from 0 to this one, and nothing is concluded at another. Each
+	// has its own copy of the rules, in which a predicate may depend on itself, but not on
+	// its negation.
+	Rounds int
 }
 
 func (o Options) wants(predicate string) bool {
@@ -35,7 +41,7 @@ type Engine struct {
 // Compile checks the program and returns an engine without facts. The error lists
 // what is wrong in each rule.
 func Compile(p Program, o Options) (*Engine, error) {
-	c, err := check(p)
+	c, err := check(p, o.Rounds)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +74,7 @@ func (e *Engine) set(facts []Fact, present bool) error {
 		if n := e.program.arity[f.Predicate]; n != len(f.Args) {
 			return fmt.Errorf("%w: %s has %d arguments: %v", ErrFact, f.Predicate, n, f)
 		}
-		var args [len(medium{})]uint32
+		var args [len(wide{})]uint32
 		for i, v := range f.Args {
 			args[i] = e.symbols.of(v)
 		}
@@ -119,7 +125,7 @@ func (e *Engine) Changes() iter.Seq2[Fact, bool] {
 type Firing struct {
 	Rule int // index in Program.Rules
 	Head Fact
-	Body []Fact // in the order of the rule, with the name _ for an argument it ignores
+	Body []Atom // in the order of the rule, with _ for an argument that it ignores
 }
 
 // Firings gives the ones of the last step that appeared, with true, or that left, in
@@ -134,7 +140,10 @@ func (e *Engine) Firings() iter.Seq2[Firing, bool] {
 			at, v := e.places[rule], e.values(values)
 			f := Firing{
 				Rule: rule,
-				Head: fill(r.Head, at, v),
+				Head: Fact{Predicate: r.Head.Predicate},
+			}
+			for _, t := range fill(r.Head, at, v).Args {
+				f.Head.Args = append(f.Head.Args, t.Constant)
 			}
 			for _, a := range r.Body {
 				f.Body = append(f.Body, fill(a, at, v))
@@ -144,19 +153,14 @@ func (e *Engine) Firings() iter.Seq2[Firing, bool] {
 	}
 }
 
-func fill(a Atom, at map[string]int, values []Value) Fact {
-	args := make([]Value, len(a.Args))
-	for i, t := range a.Args {
-		switch {
-		case t.isAny():
-			args[i] = Name(Any)
-		case t.Variable == "":
-			args[i] = t.Constant
-		default:
-			args[i] = values[at[t.Variable]]
+func fill(a Atom, at map[string]int, values []Value) Atom {
+	args := slices.Clone(a.Args)
+	for i, t := range args {
+		if t.Variable != "" && !t.isAny() {
+			args[i] = Const(values[at[t.Variable]])
 		}
 	}
-	return Fact{a.Predicate, args}
+	return Atom{a.Predicate, args}
 }
 
 func (e *Engine) values(symbols []uint32) []Value {

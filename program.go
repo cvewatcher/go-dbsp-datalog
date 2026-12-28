@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Kind of a value.
@@ -14,12 +15,12 @@ type Kind uint8
 // The kinds, in the order in which values are compared.
 const (
 	NumberKind Kind = iota
-	NameKind
+	SymbolKind
 	StringKind
 )
 
-// Value is a constant. Two values are the same when Go holds them equal: the name
-// /a and the string "/a" differ.
+// Value is a constant. Two values are the same when Go holds them equal: the symbol a
+// and the string "a" differ.
 type Value struct {
 	kind   Kind
 	number int64
@@ -31,9 +32,9 @@ func Number(n int64) Value {
 	return Value{kind: NumberKind, number: n}
 }
 
-// Name identifies something, e.g. /service/billing.
-func Name(s string) Value {
-	return Value{kind: NameKind, text: s}
+// Symbol identifies something, e.g. billing.
+func Symbol(s string) Value {
+	return Value{kind: SymbolKind, text: s}
 }
 
 // String is a text.
@@ -41,7 +42,7 @@ func String(s string) Value {
 	return Value{kind: StringKind, text: s}
 }
 
-// Kind tells which of Number, Name and String made the value.
+// Kind tells which of Number, Symbol and String made the value.
 func (v Value) Kind() Kind {
 	return v.kind
 }
@@ -51,7 +52,7 @@ func (v Value) Number() int64 {
 	return v.number
 }
 
-// Text returns the text of a name or of a string, and nothing for a number.
+// Text returns the text of a symbol or of a string, and nothing for a number.
 func (v Value) Text() string {
 	return v.text
 }
@@ -62,25 +63,64 @@ func (v Value) String() string {
 	case NumberKind:
 		return strconv.FormatInt(v.number, 10)
 
-	case NameKind:
-		return v.text
+	case SymbolKind:
+		if isIdentifier(v.text) {
+			return v.text
+		}
+		return quote(v.text, '\'')
 
 	default:
-		return `"` + escapes.Replace(v.text) + `"`
+		return quote(v.text, '"')
 	}
 }
 
-var escapes = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\t", `\t`, "\r", `\x0d`)
+func isIdentifier(s string) bool {
+	if s == "" || !isLower(s[0]) {
+		return false
+	}
+	for _, c := range []byte(s) {
+		if !isLower(c) && !isUpper(c) && !isDigit(c) && c != '_' {
+			return false
+		}
+	}
+	return true
+}
 
-// Compare orders the values: numbers, then names, then strings.
+// quote writes a text between quotes, with escapes for what Parse would not read.
+func quote(s string, mark byte) string {
+	b := []byte{mark}
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		switch {
+		case r == rune(mark) || r == '\\':
+			b = append(b, '\\', s[i])
+		case r == '\n':
+			b = append(b, `\n`...)
+		case r == '\r':
+			b = append(b, `\r`...)
+		case r == '\t':
+			b = append(b, `\t`...)
+		case r < ' ' || r == 0x7F || r == utf8.RuneError && size == 1:
+			b = fmt.Appendf(b, `\x%02x`, s[i])
+		default:
+			b = append(b, s[i:i+size]...)
+		}
+		i += size
+	}
+	return string(append(b, mark))
+}
+
+// Compare orders the values: numbers, then symbols, then strings.
 func (v Value) Compare(o Value) int {
 	return cmp.Or(cmp.Compare(v.kind, o.kind), cmp.Compare(v.number, o.number), cmp.Compare(v.text, o.text))
 }
 
-// Term is an argument in a rule: a variable, or a constant.
+// Term is an argument in a rule: a variable, or a constant. In a head, it can also be what
+// a Reducer computes over a group.
 type Term struct {
 	Variable string // empty for a constant
 	Constant Value
+	Reducer  Reducer // empty but for an aggregate
 }
 
 // Any is the variable that matches anything, and that nothing else reads.
@@ -96,12 +136,21 @@ func Const(v Value) Term {
 	return Term{Constant: v}
 }
 
+// Aggregate is what is computed over the values that a variable has in a group. Count
+// takes no variable.
+func Aggregate(r Reducer, variable string) Term {
+	return Term{Variable: variable, Reducer: r}
+}
+
 func (t Term) isAny() bool {
-	return t.Variable == Any
+	return t.Variable == Any && t.Reducer == ""
 }
 
 // String writes the term as a rule does.
 func (t Term) String() string {
+	if t.Reducer != "" {
+		return string(t.Reducer) + "(" + t.Variable + ")"
+	}
 	if t.Variable != "" {
 		return t.Variable
 	}
@@ -173,18 +222,20 @@ type Condition struct {
 }
 
 // String writes the condition as a rule does.
-func (c Condition) String() string { return fmt.Sprintf("%v %s %v", c.Left, c.Op, c.Right) }
+func (c Condition) String() string {
+	return fmt.Sprintf("%v %s %v", c.Left, c.Op, c.Right)
+}
 
 // Arithmetic is what a Let computes, on integers.
 type Arithmetic string
 
 // The operations. Quotient and Remainder round towards 0, as Go does.
 const (
-	Sum        Arithmetic = "fn:plus"
-	Difference Arithmetic = "fn:minus"
-	Product    Arithmetic = "fn:mult"
-	Quotient   Arithmetic = "fn:div"
-	Remainder  Arithmetic = "fn:mod"
+	Sum        Arithmetic = "+"
+	Difference Arithmetic = "-"
+	Product    Arithmetic = "*"
+	Quotient   Arithmetic = "/"
+	Remainder  Arithmetic = "mod"
 )
 
 // Let says that a term is the result of an operation, e.g. K = J + 1. It does not hold
@@ -197,21 +248,8 @@ type Let struct {
 }
 
 // String writes the operation as a rule does.
-func (l Let) String() string { return fmt.Sprintf("%v = %s(%v, %v)", l.Result, l.Op, l.Left, l.Right) }
-
-// Aggregate groups the values for which the body of a rule holds, and gives results for
-// each group. Any cannot be in this body, as it would not tell whether what it matches
-// counts. There is no group without values, hence no count of 0.
-type Aggregate struct {
-	By      []Term // variables whose values make a group, or none for a single one
-	Results []Result
-}
-
-// Result gives a variable what is computed over a group.
-type Result struct {
-	Variable string
-	Op       Reducer
-	Of       Term // what Total, Least and Greatest read
+func (l Let) String() string {
+	return fmt.Sprintf("%v = %v %s %v", l.Result, l.Left, l.Op, l.Right)
 }
 
 // Reducer computes a value over a group.
@@ -220,39 +258,34 @@ type Reducer string
 // The reducers. Least and Greatest follow the order of Value.Compare. A group whose Total
 // does not exist, as in Let, gives nothing.
 const (
-	Count    Reducer = "fn:count"
-	Total    Reducer = "fn:sum"
-	Least    Reducer = "fn:min"
-	Greatest Reducer = "fn:max"
+	Count    Reducer = "count"
+	Total    Reducer = "sum"
+	Least    Reducer = "min"
+	Greatest Reducer = "max"
 )
 
-// String writes the result as a rule does.
-func (r Result) String() string {
-	if r.Op == Count {
-		return fmt.Sprintf("let %s = %s()", r.Variable, r.Op)
-	}
-	return fmt.Sprintf("let %s = %s(%v)", r.Variable, r.Op, r.Of)
-}
-
 // Rule gives its head for all the values of its variables such that the atoms of
-// Body hold, none of Not does, and Where and Let are met. With an Aggregate, it gives
-// its head for each group instead.
+// Body hold, none of Not does, and Where and Let are met.
 //
 // Each variable has to be in Body, to be equal to one that is, or to come from them by
 // Let. In Not, Any reads as "for no value at all".
 //
+// With an aggregate in its head, a rule gives this head once by group, i.e. for all that
+// have the same values in the other arguments. An aggregate reads the ways in which the
+// body holds, hence Any cannot be in this body: it would not tell whether what it matches
+// counts. There is no group without values, hence no count of 0.
+//
 // The first atom of Body is where the evaluation starts. The others follow by how
 // many of their arguments are known by then.
 type Rule struct {
-	Head      Atom
-	Body      []Atom
-	Not       []Atom
-	Where     []Condition
-	Let       []Let
-	Aggregate *Aggregate
+	Head  Atom
+	Body  []Atom
+	Not   []Atom
+	Where []Condition
+	Let   []Let
 }
 
-// String writes the rule in the syntax of Mangle.
+// String writes the rule as Parse reads it.
 func (r Rule) String() string {
 	var parts []string
 	for _, a := range r.Body {
@@ -267,34 +300,15 @@ func (r Rule) String() string {
 	for _, c := range r.Where {
 		parts = append(parts, c.String())
 	}
-	var s strings.Builder
-	s.WriteString(r.Head.String())
-	if parts != nil {
-		s.WriteString(" :- " + strings.Join(parts, ", "))
+	if parts == nil {
+		return r.Head.String() + "."
 	}
-	if r.Aggregate != nil {
-		s.WriteString(" |> do fn:group_by(" + join(r.Aggregate.By) + ")")
-		for _, x := range r.Aggregate.Results {
-			s.WriteString(", " + x.String())
-		}
-	}
-	return s.String() + "."
+	return r.Head.String() + " :- " + strings.Join(parts, ", ") + "."
 }
 
-// Variables lists those that have a value, each once: in the order of Body, then of Let,
-// then of Aggregate.
-func (r Rule) Variables() []string {
-	all := r.values()
-	if r.Aggregate != nil {
-		for _, x := range r.Aggregate.Results {
-			all = append(all, x.Variable)
-		}
-	}
-	return all
-}
-
-// values lists the variables that have a value before any aggregate.
-func (r Rule) values() (all []string) {
+// Variables lists those that the body gives a value to, each once: in the order of Body,
+// then of Let.
+func (r Rule) Variables() (all []string) {
 	add := func(t Term) {
 		if t.Variable != "" && !t.isAny() && !slices.Contains(all, t.Variable) {
 			all = append(all, t.Variable)
@@ -309,6 +323,11 @@ func (r Rule) values() (all []string) {
 		add(l.Result)
 	}
 	return
+}
+
+// Groups tells whether the head has an aggregate.
+func (r Rule) Groups() bool {
+	return slices.ContainsFunc(r.Head.Args, func(t Term) bool { return t.Reducer != "" })
 }
 
 // Relation is a predicate whose facts are given.

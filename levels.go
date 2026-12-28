@@ -13,6 +13,7 @@ type cluster struct {
 	predicates []string
 	rules      []int
 	recursive  bool
+	negates    bool // depends on its own negation
 }
 
 func (c cluster) has(predicate string) bool {
@@ -24,7 +25,7 @@ func (c cluster) reads(a Atom) bool {
 }
 
 // levels orders the clusters such that each one comes after those it reads.
-func levels(rules []Rule) ([]cluster, error) {
+func levels(rules []clean) ([]cluster, error) {
 	reads := map[string][]string{}
 	by := map[string][]int{}
 	for i, r := range rules {
@@ -41,28 +42,22 @@ func levels(rules []Rule) ([]cluster, error) {
 			continue
 		}
 		c := cluster{predicates: predicates}
-		negates := false
 		for _, p := range predicates {
 			c.rules = append(c.rules, by[p]...)
 		}
 		slices.Sort(c.rules)
 		for _, i := range c.rules {
-			if rules[i].Aggregate != nil && slices.ContainsFunc(slices.Concat(rules[i].Body, rules[i].Not), c.reads) {
+			if rules[i].group != nil && slices.ContainsFunc(slices.Concat(rules[i].Body, rules[i].Not), c.reads) {
 				return nil, fmt.Errorf("%s depends on itself through an aggregate: %v", rules[i].Head.Predicate, rules[i])
 			}
 			for _, a := range rules[i].Body {
 				c.recursive = c.recursive || c.has(a.Predicate)
 			}
 			for _, a := range rules[i].Not {
-				negates = negates || c.has(a.Predicate)
+				c.negates = c.negates || c.has(a.Predicate)
 			}
 		}
-		c.recursive = c.recursive || negates
-		if negates {
-			if err := rounds(c, rules); err != nil {
-				return nil, err
-			}
-		}
+		c.recursive = c.recursive || c.negates
 		all = append(all, c)
 	}
 	return all, nil
@@ -112,17 +107,30 @@ func components(nodes []string, next map[string][]string) (all [][]string) {
 //
 // A fact then only depends on facts that are before it, by round then by predicate.
 // This order has no infinite descent: rounds are in finite number, or the step spends its
-// budget. The loop of
-// the circuit settles on these facts one after the other, and what it wrongly held
-// before leaves. In a cycle within a round, it could go on by itself.
-func rounds(c cluster, rules []Rule) error {
+// budget. The loop of the circuit settles on these facts one after the other, and what it
+// wrongly held before leaves. In a cycle within a round, it could go on by itself.
+func rounds(c cluster, rules []clean) error {
+	if _, ok := chooseRounds(c, rules, sameRound); ok {
+		return nil
+	}
+	cycle := "no cycle within a round"
+	if _, ok := chooseRounds(c, rules, stratifiedWithin); ok {
+		cycle += ", unless Options.Rounds bounds them"
+	}
+	return fmt.Errorf("%s depends on its own negation: this needs an argument that is a round, that grows "+
+		"from the body to the head (J < K, or K = J + 1) or stays, and %s", strings.Join(c.predicates, ", "), cycle)
+}
+
+// chooseRounds finds which argument of each predicate is a round, such that no rule reads
+// a later one, and that what happens within a round is accepted.
+func chooseRounds(c cluster, rules []clean, within func(cluster, []clean, map[string]int) bool) (map[string]int, bool) {
 	round := map[string]int{}
 	// Predicates are taken such that each has a neighbor whose round is chosen, so that
 	// a wrong choice shows at once.
 	var try func(left []string) bool
 	try = func(left []string) bool {
 		if len(left) == 0 {
-			return sameRound(c, rules, round)
+			return within(c, rules, round)
 		}
 		for i := range arityOf(left[0], c, rules) {
 			round[left[0]] = i
@@ -133,15 +141,10 @@ func rounds(c cluster, rules []Rule) error {
 		delete(round, left[0])
 		return false
 	}
-	if try(c.predicates) {
-		return nil
-	}
-	return fmt.Errorf("%s depends on its own negation: this needs an argument that is a round, that grows "+
-		"from the body to the head (J < K, or K = J + 1) or stays, and no cycle within a round",
-		strings.Join(c.predicates, ", "))
+	return round, try(c.predicates)
 }
 
-func arityOf(predicate string, c cluster, rules []Rule) int {
+func arityOf(predicate string, c cluster, rules []clean) int {
 	for _, i := range c.rules {
 		if rules[i].Head.Predicate == predicate {
 			return len(rules[i].Head.Args)
@@ -152,7 +155,7 @@ func arityOf(predicate string, c cluster, rules []Rule) int {
 
 // later tells whether a rule reads a round that may come after the one of its head,
 // among the predicates whose round is chosen.
-func later(c cluster, rules []Rule, round map[string]int) bool {
+func later(c cluster, rules []clean, round map[string]int) bool {
 	for _, i := range c.rules {
 		r := rules[i]
 		h, ok := round[r.Head.Predicate]
@@ -170,7 +173,7 @@ func later(c cluster, rules []Rule, round map[string]int) bool {
 }
 
 // before tells whether the rule says that a is less than b.
-func before(r Rule, a, b Term) bool {
+func before(r clean, a, b Term) bool {
 	if a.Variable == "" && b.Variable == "" {
 		return a.Constant.Compare(b.Constant) < 0
 	}
@@ -185,7 +188,7 @@ func before(r Rule, a, b Term) bool {
 }
 
 // sameRound tells whether nothing depends on itself within a round.
-func sameRound(c cluster, rules []Rule, round map[string]int) bool {
+func sameRound(c cluster, rules []clean, round map[string]int) bool {
 	next := map[string][]string{}
 	for _, i := range c.rules {
 		r := rules[i]
@@ -200,4 +203,34 @@ func sameRound(c cluster, rules []Rule, round map[string]int) bool {
 		}
 	}
 	return len(components(c.predicates, next)) == len(c.predicates)
+}
+
+// stratifiedWithin tells whether nothing depends on its own negation within a round.
+func stratifiedWithin(c cluster, rules []clean, round map[string]int) bool {
+	next := map[string][]string{}
+	same := func(r clean, a Atom) bool {
+		return c.reads(a) && a.Args[round[a.Predicate]] == r.Head.Args[round[r.Head.Predicate]]
+	}
+	for _, i := range c.rules {
+		r := rules[i]
+		for _, a := range slices.Concat(r.Body, r.Not) {
+			if same(r, a) {
+				next[r.Head.Predicate] = append(next[r.Head.Predicate], a.Predicate)
+			}
+		}
+	}
+	part := map[string]int{}
+	for i, all := range components(c.predicates, next) {
+		for _, p := range all {
+			part[p] = i
+		}
+	}
+	for _, i := range c.rules {
+		for _, a := range rules[i].Not {
+			if same(rules[i], a) && part[a.Predicate] == part[rules[i].Head.Predicate] {
+				return false
+			}
+		}
+	}
+	return true
 }

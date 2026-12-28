@@ -1,12 +1,47 @@
-// Package platform draws the facts of testdata/platform.mg.
+// Package platform is a model of a platform and of its attacker, whose facts are drawn.
 package platform
 
 import (
+	_ "embed"
 	"fmt"
 	"math/rand/v2"
 
 	datalog "github.com/cvewatcher/go-dbsp-datalog"
 )
+
+//go:embed platform.dl
+var rules string
+
+// Program gives the rules, and the facts that they start from.
+func Program() (datalog.Program, error) {
+	all, err := datalog.Parse(rules)
+	return datalog.Program{
+		Rules: all,
+		Inputs: []datalog.Relation{
+			{Predicate: "runs", Arity: 2},       // service, library
+			{Predicate: "calls", Arity: 2},      // library, library
+			{Predicate: "vulnerable", Arity: 2}, // vulnerability, library
+			{Predicate: "takeover", Arity: 1},   // vulnerability that gives its service away without other condition
+			{Predicate: "answered", Arity: 2},   // service, vulnerability: the triage says that it is not exploitable
+			{Predicate: "connects", Arity: 2},   // service, service
+			{Predicate: "isolated", Arity: 1},   // service
+			{Predicate: "allowed", Arity: 2},    // service, service: despite the isolation
+			{Predicate: "mounts", Arity: 2},     // service, account
+			{Predicate: "unmounted", Arity: 1},  // service
+			{Predicate: "member", Arity: 2},     // principal, group
+			{Predicate: "assigned", Arity: 2},   // principal, role
+			{Predicate: "denied", Arity: 2},     // principal, role
+			{Predicate: "manages", Arity: 2},    // role, service
+			{Predicate: "deputy", Arity: 1},     // service that executes what it receives
+
+			{Predicate: "foothold", Arity: 1}, // principal
+			{Predicate: "next", Arity: 2},     // round, round
+			{Predicate: "loss", Arity: 2},     // round, principal: e.g. a restart
+			{Predicate: "abstain", Arity: 4},  // round, kind, from, to
+			{Predicate: "trigger", Arity: 4},  // round, from, to, principal: what is lost when this move is made
+		},
+	}, err
+}
 
 // Rounds is how many times an attacker acts after its foothold.
 const Rounds = 5
@@ -20,7 +55,9 @@ type Platform struct {
 }
 
 // Name gives the n-th thing of a kind.
-func Name(kind string, n int) datalog.Value { return datalog.Name(fmt.Sprint("/", kind, "/", n)) }
+func Name(kind string, n int) datalog.Value {
+	return datalog.Symbol(fmt.Sprint(kind, "_", n))
+}
 
 func (p *Platform) add(predicate string, args ...datalog.Value) {
 	f := datalog.NewFact(predicate, args...)

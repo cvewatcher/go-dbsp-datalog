@@ -6,14 +6,39 @@ import (
 	"github.com/cvewatcher/go-dbsp-datalog/internal/oracle"
 )
 
-// FuzzGrammar makes sentences from the grammar of Mangle, or from its Datalog part. What
-// Mangle reads is read here as well, all of it, or refused when it is not Datalog.
-func FuzzGrammar(f *testing.F) {
+// FuzzSyntax makes sentences of the grammar, with a few faults or none. Parse has to read
+// what go-abnf reads, and nothing else.
+func FuzzSyntax(f *testing.F) {
 	for seed := range uint64(20) {
-		f.Add(oracle.Seed(seed), seed%2 == 0)
+		faults := oracle.Seed(seed + 20)[:3*(seed%3)]
+		f.Add(oracle.Seed(seed), faults)
 	}
-	f.Fuzz(func(t *testing.T, tape []byte, datalog bool) {
-		if err := Sentence(tape, datalog); err != nil {
+	f.Fuzz(func(t *testing.T, tape, faults []byte) {
+		if _, err := Syntax(Mutate(string(sentences.Generate(tape)), faults)); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+// FuzzText gives any text to both.
+func FuzzText(f *testing.F) {
+	for _, text := range oracle.Texts {
+		f.Add(text)
+	}
+	f.Fuzz(func(t *testing.T, text string) {
+		if _, err := Syntax(text); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+// FuzzShared makes texts that Mangle reads as well.
+func FuzzShared(f *testing.F) {
+	for seed := range uint64(20) {
+		f.Add(oracle.Seed(seed))
+	}
+	f.Fuzz(func(t *testing.T, tape []byte) {
+		if err := Shared(tape); err != nil {
 			t.Fatal(err)
 		}
 	})
