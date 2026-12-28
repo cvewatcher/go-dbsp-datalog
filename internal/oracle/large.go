@@ -97,7 +97,7 @@ func alone(r datalog.Rule, known facts, firings bool) (heads []datalog.Fact, how
 	}
 	for f := range e.Firings() {
 		f.Head.Predicate = name
-		how = append(how, fmt.Sprint(f.Head, f.Body))
+		how = append(how, fmt.Sprint(f.Head, f.Body, f.Not))
 	}
 	return
 }

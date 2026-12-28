@@ -28,6 +28,8 @@ A cluster that depends on itself becomes a loop of the circuit, with a variable 
 
 **Rules share the memory of what they read in the same way** (`match`, `index`). The indexes of a loop and those outside of it are apart, as go-dbsp asks.
 
+**Each operator is built for a part** (`parts`), i.e. a rule, or a predicate for what its rules share. `Usage` finds it back from there.
+
 ## Tests
 
 Each part is compared with another implementation of the same thing, on inputs that are generated.

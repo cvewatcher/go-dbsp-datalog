@@ -106,7 +106,8 @@ func (e *Engine) Mark() string {
 	return e.circuit.mark()
 }
 
-// Stats describes the last step that was done.
+// Stats describes the last step that was done: what it visited, and the work of its joins.
+// Usage gives this work by rule.
 func (e *Engine) Stats() dbsp.Stats {
 	return e.circuit.stats()
 }
@@ -126,6 +127,7 @@ type Firing struct {
 	Rule int // index in Program.Rules
 	Head Fact
 	Body []Atom // in the order of the rule, with _ for an argument that it ignores
+	Not  []Atom // the ones that it needs not to hold, in the same way
 }
 
 // Firings gives the ones of the last step that appeared, with true, or that left, in
@@ -147,6 +149,9 @@ func (e *Engine) Firings() iter.Seq2[Firing, bool] {
 			}
 			for _, a := range r.Body {
 				f.Body = append(f.Body, fill(a, at, v))
+			}
+			for _, a := range r.Not {
+				f.Not = append(f.Not, fill(a, at, v))
 			}
 			return yield(f, added)
 		})

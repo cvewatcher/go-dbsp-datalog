@@ -165,7 +165,31 @@ err = engine.Save(func(f datalog.Fact) error { return next.Insert(f) })
 
 ## Why does it hold?
 
-With `Options.Firings`, `engine.Firings()` tells which rules hold, for which facts, and which ones no longer do. These are the edges of a graph of derivations, e.g. an attack graph. In a recursive predicate, some justifications may rest on each other: an explanation starts from the inputs.
+With `Options.Firings`, `engine.Firings()` tells which rules hold, for which facts, and which ones no longer do. Each gives its conclusion, the facts that it reads, and those whose absence it needs. These are the edges of a graph of derivations, e.g. an attack graph. In a recursive predicate, some justifications may rest on each other: an explanation starts from the inputs.
+
+Firings are changes, as conclusions are: keep them if you need all of them. Give a name to each variable of the rules to explain, as a firing does not tell which values `_` had.
+
+On the attacker [below](#a-word-on-performances), there are 1.02 firings for a conclusion. They add 19 % to the records that the engine keeps. Its memory goes from 83 to 129 MB for 10,000 services, and from 723 to 890 MB for 100,000.
+
+## What does it cost?
+
+`engine.Stats()` describes the last step: the records that it visited, the pairs of records that its joins met, and the keys that they looked for. These numbers are the same on any computer.
+
+`engine.Usage()` gives them for each operator with what it remembers, and tells which predicate, rule and round it is for:
+
+```go
+usage, err := engine.Usage()
+if err != nil {
+	log.Fatal(err)
+}
+entries, pairs := 0, map[int]int{}
+for _, u := range usage {
+	entries += u.Entries     // all that the engine keeps
+	pairs[u.Rule] += u.Pairs // by rule, for the last step
+}
+```
+
+A pair may be a part of the body of a rule: a join takes one atom after the other. It may count up to 3 times, when the change of a step is on both sides.
 
 ## What you can rely on
 

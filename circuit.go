@@ -40,6 +40,7 @@ type circuit interface {
 	discard() error
 	mark() string
 	stats() dbsp.Stats
+	usage() ([]Usage, error)
 	changes(yield func(predicate string, args []uint32, added bool) bool)
 	firings(yield func(rule int, values []uint32, added bool) bool)
 	save(write func(predicate string, args []uint32) error) error
@@ -53,6 +54,7 @@ type compiled[F, B words] struct {
 	outputs []output[F]
 	fired   []firing[B]
 	always  *dbsp.SetInput[F] // has one fact, for the rules without body
+	parts   *parts
 }
 
 type output[F words] struct {
@@ -89,13 +91,20 @@ func build(p *checked, s *symbols, o Options) (circuit, error) {
 }
 
 func compile[F, B words](p *checked, s *symbols, o Options) (*compiled[F, B], error) {
-	c := &compiled[F, B]{Circuit: dbsp.NewCircuit(), arity: p.arity, inputs: map[string]*dbsp.SetInput[F]{}}
+	circuit := dbsp.NewCircuit()
+	c := &compiled[F, B]{
+		Circuit: circuit,
+		arity:   p.arity,
+		inputs:  map[string]*dbsp.SetInput[F]{},
+		parts:   &parts{circuit: circuit, copy: p.copy, known: map[string]Usage{"": {Round: -1, Rule: -1}}},
+	}
 	c.always = dbsp.NewSetInput[F](c.Circuit, "always")
-	outside := newPlace[F, B](s, c.always.Stream, map[string]*dbsp.Stream[F]{})
+	outside := newPlace[F, B](s, c.parts, c.always.Stream, map[string]*dbsp.Stream[F]{})
 
 	predicates := slices.Sorted(maps.Keys(p.arity))
 	for _, name := range predicates {
 		if p.input[name] {
+			c.parts.predicate(name)
 			c.inputs[name] = dbsp.NewSetInput[F](c.Circuit, name)
 			outside.relations[name] = c.inputs[name].Stream
 		}
@@ -113,10 +122,11 @@ func compile[F, B words](p *checked, s *symbols, o Options) (*compiled[F, B], er
 			continue
 		}
 		results := dbsp.Loop(c.Circuit, func(b *dbsp.LoopBody) map[string]*dbsp.Stream[F] {
-			inside := newPlace[F, B](s, outside.always, maps.Clone(outside.relations))
+			inside := newPlace[F, B](s, c.parts, outside.always, maps.Clone(outside.relations))
 			inside.groups = outside.groups
 			variables := map[string]*dbsp.Variable[F]{}
 			for _, name := range l.predicates {
+				c.parts.predicate(name)
 				variables[name] = dbsp.NewVariable[F](b, name)
 				inside.relations[name] = variables[name].Stream
 			}
@@ -132,6 +142,7 @@ func compile[F, B words](p *checked, s *symbols, o Options) (*compiled[F, B], er
 
 	for _, name := range predicates {
 		if o.wants(name) && !p.input[name] {
+			c.parts.predicate(name)
 			out := dbsp.NewOutput(outside.relations[name], name)
 			c.outputs = append(c.outputs, output[F]{name, p.arity[name], out})
 		}
@@ -139,6 +150,7 @@ func compile[F, B words](p *checked, s *symbols, o Options) (*compiled[F, B], er
 	if o.Firings {
 		// Those of a loop are found again outside of it, where they have no iteration
 		for i, r := range p.rules {
+			c.parts.firings(r)
 			out := dbsp.NewOutput(outside.firings(r), r.String())
 			c.fired = append(c.fired, firing[B]{i, len(r.all()), out})
 		}
@@ -168,6 +180,14 @@ func (c *compiled[F, B]) step(ctx context.Context, budget int, mark string) erro
 func (c *compiled[F, B]) discard() error    { return c.Discard() }
 func (c *compiled[F, B]) mark() string      { return c.Mark() }
 func (c *compiled[F, B]) stats() dbsp.Stats { return c.Stats() }
+
+func (c *compiled[F, B]) usage() ([]Usage, error) {
+	all, err := c.Usage()
+	if err != nil {
+		return nil, err
+	}
+	return c.parts.usage(all), nil
+}
 
 func (c *compiled[F, B]) changes(yield func(string, []uint32, bool) bool) {
 	for _, o := range c.outputs {

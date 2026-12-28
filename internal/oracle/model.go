@@ -314,19 +314,21 @@ func firings(p datalog.Program, m *Model) map[string]bool {
 	all := map[string]bool{}
 	for i, r := range p.Rules {
 		fire := func(head, b binding) {
-			f := datalog.Firing{Rule: i, Head: head.fill(r.Head)}
-			for _, a := range r.Body {
-				body := datalog.Atom{Predicate: a.Predicate}
-				for i, v := range b.fill(a).Args {
-					t := datalog.Const(v)
-					if a.Args[i].Variable == datalog.Any {
-						t = a.Args[i]
+			filled := func(atoms []datalog.Atom) (all []datalog.Atom) {
+				for _, a := range atoms {
+					x := datalog.Atom{Predicate: a.Predicate}
+					for i, v := range b.fill(a).Args {
+						t := datalog.Const(v)
+						if a.Args[i].Variable == datalog.Any {
+							t = a.Args[i]
+						}
+						x.Args = append(x.Args, t)
 					}
-					body.Args = append(body.Args, t)
+					all = append(all, x)
 				}
-				f.Body = append(f.Body, body)
+				return
 			}
-			all[text(f)] = true
+			all[text(datalog.Firing{Rule: i, Head: head.fill(r.Head), Body: filled(r.Body), Not: filled(r.Not)})] = true
 		}
 		if !r.Groups() {
 			instances(r, m, m, func(b binding) { fire(b, b) })

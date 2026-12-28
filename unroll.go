@@ -13,14 +13,14 @@ import (
 // cycle in it.
 //
 // The predicates of the cluster gather their copies, for the rules that read them.
-func unroll(c cluster, rules []clean, last int, separator string) ([]clean, map[string]int, error) {
+func unroll(c cluster, rules []clean, last int, separator string) (*unrolling, error) {
 	round, ok := chooseRounds(c, rules, stratifiedWithin)
 	if !ok {
-		return nil, nil, fmt.Errorf("%s depends on its own negation: this needs an argument that is a round, that grows "+
+		return nil, fmt.Errorf("%s depends on its own negation: this needs an argument that is a round, that grows "+
 			"from the body to the head (J < K, or K = J + 1) or stays, and no negation in a cycle within a round",
 			strings.Join(c.predicates, ", "))
 	}
-	u := unrolling{c, round, separator, nil}
+	u := &unrolling{c, round, separator, nil}
 	for k := range last + 1 {
 		for _, i := range c.rules {
 			r := rules[i]
@@ -44,18 +44,18 @@ func unroll(c cluster, rules []clean, last int, separator string) ([]clean, map[
 				args[i] = Var(fmt.Sprint("A", i))
 			}
 			args[round[p]] = Const(Number(int64(k)))
-			u.rules = append(u.rules, clean{Rule: Rule{Head: Atom{p, args}, Body: []Atom{{u.name(p, k), args}}}})
+			u.rules = append(u.rules, clean{from: -1, Rule: Rule{Head: Atom{p, args}, Body: []Atom{{u.name(p, k), args}}}})
 			gathered = true
 		}
 		if !gathered { // an empty relation
 			zero := Const(Number(0))
-			u.rules = append(u.rules, clean{Rule: Rule{
+			u.rules = append(u.rules, clean{from: -1, Rule: Rule{
 				Head:  Atom{p, slices.Repeat([]Term{zero}, n)},
 				Where: []Condition{{zero, Less, zero}},
 			}})
 		}
 	}
-	return u.rules, round, nil
+	return u, nil
 }
 
 type unrolling struct {
@@ -189,7 +189,7 @@ func (r clean) replace(old, term Term) clean {
 		}
 		return
 	}
-	s := clean{Rule: Rule{Head: atoms([]Atom{r.Head})[0], Body: atoms(r.Body), Not: atoms(r.Not)}}
+	s := clean{from: r.from, Rule: Rule{Head: atoms([]Atom{r.Head})[0], Body: atoms(r.Body), Not: atoms(r.Not)}}
 	for _, w := range r.Where {
 		s.Where = append(s.Where, Condition{put(w.Left), w.Op, put(w.Right)})
 	}

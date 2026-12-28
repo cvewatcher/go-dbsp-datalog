@@ -11,6 +11,7 @@ import (
 // the rules that read a relation in the same way share its memory.
 type place[F, B words] struct {
 	symbols   *symbols
+	parts     *parts
 	always    *dbsp.Stream[F]
 	relations map[string]*dbsp.Stream[F]
 	matching  map[string]*dbsp.Stream[F]
@@ -23,8 +24,8 @@ type indexed[F words] struct {
 	by    string
 }
 
-func newPlace[F, B words](s *symbols, always *dbsp.Stream[F], relations map[string]*dbsp.Stream[F]) *place[F, B] {
-	return &place[F, B]{s, always, relations, map[string]*dbsp.Stream[F]{}, map[indexed[F]]*dbsp.Index[F, F]{}, map[int]*dbsp.Stream[B]{}}
+func newPlace[F, B words](s *symbols, parts *parts, always *dbsp.Stream[F], relations map[string]*dbsp.Stream[F]) *place[F, B] {
+	return &place[F, B]{s, parts, always, relations, map[string]*dbsp.Stream[F]{}, map[indexed[F]]*dbsp.Index[F, F]{}, map[int]*dbsp.Stream[B]{}}
 }
 
 // union gives what the rules conclude on a predicate. A fact weighs as many times as
@@ -33,6 +34,7 @@ func (p *place[F, B]) union(c *checked, l cluster, predicate string) *dbsp.Strea
 	var all []*dbsp.Stream[F]
 	for _, i := range l.rules {
 		if r := c.run[i]; r.Head.Predicate == predicate {
+			p.parts.rule(r)
 			at := positions(r)
 			head := p.fields(r.Head.Args, at)
 			holds := p.groups[i]
@@ -47,6 +49,7 @@ func (p *place[F, B]) union(c *checked, l cluster, predicate string) *dbsp.Strea
 			}))
 		}
 	}
+	p.parts.predicate(predicate)
 	return dbsp.Plus(all[0], all[1:]...)
 }
 
@@ -101,6 +104,7 @@ func apart(a, b Atom) bool {
 func (p *place[F, B]) aggregate(c *checked, l cluster) {
 	for _, i := range l.rules {
 		if r := c.run[i]; r.group != nil {
+			p.parts.rule(r)
 			p.groups[i] = p.reduce(r, p.instances(r))
 		}
 	}
@@ -358,6 +362,7 @@ func (p *place[F, B]) match(a Atom) *dbsp.Stream[F] {
 	}
 	id := fmt.Sprint(a.Predicate, all)
 	if p.matching[id] == nil {
+		defer p.parts.predicate(a.Predicate)()
 		p.matching[id] = dbsp.Filter(relation, func(f F) bool {
 			for _, c := range all {
 				if c.same >= 0 && f[c.at] != f[c.same] || c.same < 0 && f[c.at] != c.constant {

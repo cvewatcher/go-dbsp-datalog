@@ -103,6 +103,11 @@ func Test_F_PlantedFaults(t *testing.T) {
 			old:  "never = never || known && !w.met()",
 			new:  "never = never || false && !w.met()",
 		},
+		"a firing tells what holds as what does not": {
+			file: "engine.go",
+			old:  "for _, a := range r.Not {",
+			new:  "for _, a := range r.Body[:min(len(r.Not), len(r.Body))] {",
+		},
 		"negation within a cycle is not seen": {
 			file: "levels.go",
 			old:  "c.negates = c.negates || c.has(a.Predicate)",

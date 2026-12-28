@@ -31,7 +31,9 @@ type Seen struct {
 	Groups, Computed int // the same as Held, for the rules with an aggregate, and with an operation
 }
 
-func text(f datalog.Firing) string { return fmt.Sprint(f.Rule, f.Head, f.Body) }
+func text(f datalog.Firing) string {
+	return fmt.Sprint(f.Rule, f.Head, f.Body, f.Not)
+}
 
 // Engine draws a program and changes from bytes. After each step, the engine has to
 // hold the perfect model. On the way, steps lack budget, and engines give way to

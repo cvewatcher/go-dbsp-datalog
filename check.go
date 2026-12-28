@@ -13,6 +13,13 @@ type checked struct {
 	rules []clean
 	run   []clean // the rules to compile: those of level, where rounds may have a copy each
 	level []cluster
+	copy  map[string]copied // of the predicates that have one by round
+}
+
+// copied is a predicate at a round.
+type copied struct {
+	predicate string
+	round     int
 }
 
 func check(p Program, rounds int) (*checked, error) {
@@ -45,7 +52,7 @@ func check(p Program, rounds int) (*checked, error) {
 		}
 		c.arity[r.Head.Predicate] = len(r.Head.Args)
 	}
-	for _, r := range p.Rules {
+	for i, r := range p.Rules {
 		for _, a := range slices.Concat(r.Body, r.Not) {
 			if n, ok := c.arity[a.Predicate]; !ok {
 				fault("%s is neither an input nor concluded by a rule: %v", a.Predicate, r)
@@ -58,6 +65,7 @@ func check(p Program, rounds int) (*checked, error) {
 			fault("%w: %v", err, r)
 			continue
 		}
+		s.from = i
 		c.rules = append(c.rules, s)
 	}
 	if faults != nil {
@@ -77,7 +85,8 @@ func (c *checked) order(last int) (err error) {
 	if c.level, err = levels(c.rules); err != nil {
 		return err
 	}
-	copied := map[int]bool{}
+	unrolled := map[int]bool{}
+	c.copy = map[string]copied{}
 	var copies []clean
 	for _, l := range c.level {
 		if !l.negates {
@@ -89,16 +98,21 @@ func (c *checked) order(last int) (err error) {
 			}
 			continue
 		}
-		all, round, err := unroll(l, c.rules, last, separatorOf(c.arity))
+		u, err := unroll(l, c.rules, last, separatorOf(c.arity))
 		if err != nil {
 			return err
 		}
-		copies = append(copies, all...)
+		copies = append(copies, u.rules...)
+		for _, p := range l.predicates {
+			for k := range last + 1 {
+				c.copy[u.name(p, k)] = copied{p, k}
+			}
+		}
 		for _, i := range l.rules {
-			copied[i] = true
+			unrolled[i] = true
 			// For Firings, which read the rule itself
 			r := &c.rules[i]
-			k := r.Head.Args[round[r.Head.Predicate]]
+			k := r.Head.Args[u.round[r.Head.Predicate]]
 			r.Where = append(slices.Clone(r.Where),
 				Condition{Const(Number(0)), LessOrEqual, k},
 				Condition{k, LessOrEqual, Const(Number(int64(last)))},
@@ -110,7 +124,7 @@ func (c *checked) order(last int) (err error) {
 	}
 	c.run = copies
 	for i, r := range c.rules {
-		if !copied[i] {
+		if !unrolled[i] {
 			c.run = append(c.run, r)
 		}
 	}
@@ -123,6 +137,7 @@ func (c *checked) order(last int) (err error) {
 type clean struct {
 	Rule
 	group *group
+	from  int // its index in Program.Rules, or -1
 }
 
 type group struct {
