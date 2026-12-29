@@ -92,6 +92,9 @@ func build(p *checked, s *symbols, o Options) (circuit, error) {
 
 func compile[F, B words](p *checked, s *symbols, o Options) (*compiled[F, B], error) {
 	circuit := dbsp.NewCircuit()
+	if err := circuit.Workers(o.Workers); err != nil {
+		return nil, err
+	}
 	c := &compiled[F, B]{
 		Circuit: circuit,
 		arity:   p.arity,

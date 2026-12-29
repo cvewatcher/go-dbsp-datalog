@@ -23,6 +23,10 @@ type Options struct {
 	// has its own copy of the rules, in which a predicate may depend on itself, but not on
 	// its negation.
 	Rounds int
+
+	// Workers is how many goroutines a step may use at once, 1 when it is not above. The
+	// conclusions do not depend on it, and a step with few changes does not use them.
+	Workers int
 }
 
 func (o Options) wants(predicate string) bool {

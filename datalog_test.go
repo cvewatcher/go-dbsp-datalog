@@ -730,3 +730,30 @@ func Test_U_Save(t *testing.T) {
 	require.ErrorIs(t, e.Save(func(datalog.Fact) error { return full }), full)
 	require.Error(t, e.Save(func(f datalog.Fact) error { return e.Insert(f) }), "an engine changed while it was read")
 }
+
+// Enough facts for a step to use several goroutines, in rules that compare, compute and
+// count: these share the numbers of the values. It is for the race detector too.
+func Test_U_Workers(t *testing.T) {
+	const rules = `
+		far(X, Z) :- edge(X, Y), Z = Y + 100000, X < Y.
+		near(X, D) :- edge(X, Y), D = Y - X, D < 50.
+		many(X, count()) :- edge(X, Y).
+		reach(Y) :- edge(0, Y).
+		reach(Y) :- reach(X), edge(X, Y).
+		out(X) :- edge(X, _), !reach(X).`
+	var all []datalog.Fact
+	for i := range int64(5_000) {
+		all = append(all, datalog.Fact{Predicate: "edge", Args: []datalog.Value{datalog.Number(i / 3), datalog.Number(i * 7 % 5000)}})
+	}
+	alone := compile(t, "edge/2", rules, datalog.Options{})
+	together := compile(t, "edge/2", rules, datalog.Options{Workers: 4})
+	for _, e := range []*datalog.Engine{alone, together} {
+		require.NoError(t, e.Insert(all...))
+	}
+	require.Equal(t, step(t, alone), step(t, together))
+	for _, e := range []*datalog.Engine{alone, together} {
+		require.NoError(t, e.Delete(all[:3_000]...))
+	}
+	require.Equal(t, step(t, alone), step(t, together))
+	require.Equal(t, alone.Stats(), together.Stats())
+}

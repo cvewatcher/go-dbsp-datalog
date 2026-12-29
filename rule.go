@@ -451,7 +451,6 @@ func (p *place[F, B]) filter(s *dbsp.Stream[B], w Condition, at map[string]int) 
 func (p *place[F, B]) compute(s *dbsp.Stream[B], l Let, known set, at map[string]int) *dbsp.Stream[B] {
 	x := p.fields([]Term{l.Result, l.Left, l.Right}, at)
 	sets := l.Result.Variable != "" && !known.has(variables([]Term{l.Result}, at))
-	one := make([]B, 1)
 	return dbsp.FlatMap(s, func(b B) []B {
 		v, ok := l.Op.of(p.symbols.value(value(x[1], b)), p.symbols.value(value(x[2], b)))
 		if !ok {
@@ -462,8 +461,7 @@ func (p *place[F, B]) compute(s *dbsp.Stream[B], l Let, known set, at map[string
 		} else if n != value(x[0], b) {
 			return nil
 		}
-		one[0] = b
-		return one
+		return []B{b}
 	})
 }
 

@@ -1,0 +1,320 @@
+BenchmarkClosure/degree=0.9/event=load/engine=datalog 3 3211593 ns/op 2487976 B/op 4425 allocs/op
+BenchmarkClosure/degree=0.9/event=link/engine=datalog 300 36243 ns/op 6496 B/op 68 allocs/op
+# closure/degree=0.9/engine=datalog: held 187352, peak 7008256
+BenchmarkClosure/degree=0.9/event=load/engine=differential 3 3766747 ns/op 4713428 B/op 3600 allocs/op
+BenchmarkClosure/degree=0.9/event=link/engine=differential 300 305948 ns/op 1007096 B/op 1479 allocs/op
+# closure/degree=0.9/engine=differential: held 408485, peak 3289088
+BenchmarkClosure/degree=0.9/event=load/engine=scratch 3 3344483 ns/op 2493480 B/op 4426 allocs/op
+BenchmarkClosure/degree=0.9/event=link/engine=scratch 3 3111925 ns/op 2177632 B/op 3833 allocs/op
+# closure/degree=0.9/engine=scratch: held 326352, peak 3035136
+BenchmarkClosure/degree=0.9/event=load/engine=mangle 3 7482418 ns/op 3453192 B/op 43836 allocs/op
+BenchmarkClosure/degree=0.9/event=link/engine=mangle 3 7240163 ns/op 3004720 B/op 37630 allocs/op
+# closure/degree=0.9/engine=mangle: held 0, peak 4214784
+BenchmarkClosure/degree=0.9/event=load/engine=souffle-compiled 3 3465739 ns/op 300609 B/op 1889 allocs/op
+BenchmarkClosure/degree=0.9/event=link/engine=souffle-compiled 3 2793202 ns/op 287561 B/op 1723 allocs/op
+# closure/degree=0.9/engine=souffle-compiled: held 0, peak 5136384
+BenchmarkClosure/degree=0.9/event=load/engine=souffle 3 7873176 ns/op 1448121 B/op 15713 allocs/op
+BenchmarkClosure/degree=0.9/event=link/engine=souffle 3 7925601 ns/op 1435257 B/op 15538 allocs/op
+# closure/degree=0.9/engine=souffle: held 0, peak 11595776
+BenchmarkClosure/degree=0.9/event=load/engine=z3 3 88423229 ns/op 47118076 B/op 209351 allocs/op
+BenchmarkClosure/degree=0.9/event=link/engine=z3 3 88144069 ns/op 42634164 B/op 177033 allocs/op
+# closure/degree=0.9/engine=z3: held 0, peak 35872768
+BenchmarkClosure/degree=0.9/event=load/engine=clingo 3 41840410 ns/op 9959703 B/op 15338 allocs/op
+BenchmarkClosure/degree=0.9/event=link/engine=clingo 3 48464123 ns/op 9770263 B/op 14494 allocs/op
+# closure/degree=0.9/engine=clingo: held 0, peak 22507520
+BenchmarkClosure/degree=1.5/event=load/engine=datalog 3 68386444 ns/op 45608672 B/op 70217 allocs/op
+BenchmarkClosure/degree=1.5/event=link/engine=datalog 300 2204660 ns/op 525896 B/op 588 allocs/op
+# closure/degree=1.5/engine=datalog: held 3081384, peak 83083264
+BenchmarkClosure/degree=1.5/event=load/engine=differential 3 50358117 ns/op 54684432 B/op 13171 allocs/op
+BenchmarkClosure/degree=1.5/event=link/engine=differential 300 3862054 ns/op 5781332 B/op 6596 allocs/op
+# closure/degree=1.5/engine=differential: held 6818701, peak 17104896
+BenchmarkClosure/degree=1.5/event=load/engine=scratch 3 68291933 ns/op 45620328 B/op 70263 allocs/op
+BenchmarkClosure/degree=1.5/event=link/engine=scratch 3 60708962 ns/op 45637256 B/op 70235 allocs/op
+# closure/degree=1.5/engine=scratch: held 4410688, peak 55435264
+BenchmarkClosure/degree=1.5/event=load/engine=mangle 3 183889921 ns/op 64382272 B/op 781256 allocs/op
+BenchmarkClosure/degree=1.5/event=link/engine=mangle 3 228049099 ns/op 64413184 B/op 781198 allocs/op
+# closure/degree=1.5/engine=mangle: held 0, peak 55771136
+BenchmarkClosure/degree=1.5/event=load/engine=souffle-compiled 3 17163127 ns/op 1900913 B/op 25470 allocs/op
+BenchmarkClosure/degree=1.5/event=link/engine=souffle-compiled 3 16109919 ns/op 1902993 B/op 25540 allocs/op
+# closure/degree=1.5/engine=souffle-compiled: held 0, peak 5931008
+BenchmarkClosure/degree=1.5/event=load/engine=souffle 3 21979457 ns/op 3049457 B/op 39319 allocs/op
+BenchmarkClosure/degree=1.5/event=link/engine=souffle 3 21765830 ns/op 3052033 B/op 39411 allocs/op
+# closure/degree=1.5/engine=souffle: held 0, peak 12460032
+BenchmarkClosure/degree=1.5/event=load/engine=z3 3 1311940968 ns/op 571714897 B/op 3848869 allocs/op
+BenchmarkClosure/degree=1.5/event=link/engine=z3 3 1258586233 ns/op 571653060 B/op 3847807 allocs/op
+# closure/degree=1.5/engine=z3: held 0, peak 108388352
+BenchmarkClosure/degree=1.5/event=load/engine=clingo 3 78613337 ns/op 22180037 B/op 105972 allocs/op
+BenchmarkClosure/degree=1.5/event=link/engine=clingo 3 83504096 ns/op 22179117 B/op 105951 allocs/op
+# closure/degree=1.5/engine=clingo: held 0, peak 28979200
+BenchmarkTriage/services=1000/event=load/engine=datalog 3 73921652 ns/op 51797064 B/op 30879 allocs/op
+BenchmarkTriage/services=1000/event=answer/engine=datalog 300 12227 ns/op 2600 B/op 34 allocs/op
+BenchmarkTriage/services=1000/event=vulnerability/engine=datalog 300 93994 ns/op 40352 B/op 138 allocs/op
+# triage/services=1000/engine=datalog: held 5048080, peak 59711488
+BenchmarkTriage/services=1000/event=load/engine=differential 3 38734190 ns/op 63367992 B/op 13837 allocs/op
+BenchmarkTriage/services=1000/event=answer/engine=differential 300 75522 ns/op 192016 B/op 157 allocs/op
+BenchmarkTriage/services=1000/event=vulnerability/engine=differential 300 124581 ns/op 268516 B/op 206 allocs/op
+# triage/services=1000/engine=differential: held 10202894, peak 13127680
+BenchmarkTriage/services=1000/event=load/engine=scratch 3 74436328 ns/op 51871792 B/op 30900 allocs/op
+BenchmarkTriage/services=1000/event=answer/engine=scratch 3 74532074 ns/op 51865016 B/op 30893 allocs/op
+BenchmarkTriage/services=1000/event=vulnerability/engine=scratch 3 78495692 ns/op 52018944 B/op 31622 allocs/op
+# triage/services=1000/engine=scratch: held 5065560, peak 53170176
+BenchmarkTriage/services=1000/event=load/engine=mangle 3 332155627 ns/op 123097072 B/op 1564771 allocs/op
+BenchmarkTriage/services=1000/event=answer/engine=mangle 3 323804913 ns/op 123096856 B/op 1564773 allocs/op
+BenchmarkTriage/services=1000/event=vulnerability/engine=mangle 3 325615658 ns/op 123727888 B/op 1571712 allocs/op
+# triage/services=1000/engine=mangle: held 0, peak 94760960
+BenchmarkTriage/services=1000/event=load/engine=souffle-compiled 3 20318142 ns/op 3551866 B/op 59345 allocs/op
+BenchmarkTriage/services=1000/event=answer/engine=souffle-compiled 3 20632360 ns/op 3553666 B/op 59168 allocs/op
+BenchmarkTriage/services=1000/event=vulnerability/engine=souffle-compiled 3 20962772 ns/op 3556114 B/op 59402 allocs/op
+# triage/services=1000/engine=souffle-compiled: held 0, peak 7364608
+BenchmarkTriage/services=1000/event=load/engine=souffle 3 30776381 ns/op 6130483 B/op 79027 allocs/op
+BenchmarkTriage/services=1000/event=answer/engine=souffle 3 30096956 ns/op 6129011 B/op 78984 allocs/op
+BenchmarkTriage/services=1000/event=vulnerability/engine=souffle 3 29812314 ns/op 6138747 B/op 79189 allocs/op
+# triage/services=1000/engine=souffle: held 0, peak 13930496
+BenchmarkTriage/services=1000/event=load/engine=z3 3 238822151 ns/op 104799307 B/op 496295 allocs/op
+BenchmarkTriage/services=1000/event=answer/engine=z3 3 212045269 ns/op 104821675 B/op 496542 allocs/op
+BenchmarkTriage/services=1000/event=vulnerability/engine=z3 3 225267902 ns/op 110292737 B/op 538417 allocs/op
+# triage/services=1000/engine=z3: held 0, peak 48783360
+BenchmarkTriage/services=1000/event=load/engine=clingo 3 112780090 ns/op 39660321 B/op 403780 allocs/op
+BenchmarkTriage/services=1000/event=answer/engine=clingo 3 116869555 ns/op 39663935 B/op 403773 allocs/op
+BenchmarkTriage/services=1000/event=vulnerability/engine=clingo 3 118959211 ns/op 39856879 B/op 405546 allocs/op
+# triage/services=1000/engine=clingo: held 0, peak 31457280
+BenchmarkAttack/services=1000/event=load/engine=datalog 3 115394470 ns/op 78660592 B/op 59573 allocs/op
+BenchmarkAttack/services=1000/event=answer/engine=datalog 300 20251 ns/op 3472 B/op 44 allocs/op
+BenchmarkAttack/services=1000/event=vulnerability/engine=datalog 300 369740 ns/op 141328 B/op 427 allocs/op
+BenchmarkAttack/services=1000/event=network/engine=datalog 300 34606 ns/op 3984 B/op 50 allocs/op
+BenchmarkAttack/services=1000/event=loss/engine=datalog 300 15709 ns/op 2408 B/op 35 allocs/op
+BenchmarkAttack/services=1000/event=10-facts/engine=datalog 18 362731 ns/op 46080 B/op 290 allocs/op
+BenchmarkAttack/services=1000/event=100-facts/engine=datalog 18 2375552 ns/op 861216 B/op 1517 allocs/op
+BenchmarkAttack/services=1000/event=1000-facts/engine=datalog 18 14861997 ns/op 7919776 B/op 7809 allocs/op
+# attack/services=1000/engine=datalog: held 7983208, peak 119021568
+BenchmarkAttack/services=1000/event=load/engine=differential 3 56545478 ns/op 103420472 B/op 27546 allocs/op
+BenchmarkAttack/services=1000/event=answer/engine=differential 300 727202 ns/op 420172 B/op 366 allocs/op
+BenchmarkAttack/services=1000/event=vulnerability/engine=differential 300 1287876 ns/op 2046120 B/op 1507 allocs/op
+BenchmarkAttack/services=1000/event=network/engine=differential 300 792903 ns/op 532028 B/op 535 allocs/op
+BenchmarkAttack/services=1000/event=loss/engine=differential 300 695509 ns/op 188852 B/op 270 allocs/op
+BenchmarkAttack/services=1000/event=10-facts/engine=differential 18 1674879 ns/op 2367204 B/op 2116 allocs/op
+BenchmarkAttack/services=1000/event=100-facts/engine=differential 18 3762285 ns/op 6575368 B/op 5552 allocs/op
+BenchmarkAttack/services=1000/event=1000-facts/engine=differential 18 15423545 ns/op 19687492 B/op 9388 allocs/op
+# attack/services=1000/engine=differential: held 20414063, peak 23728128
+BenchmarkAttack/services=1000/event=load/engine=scratch 3 114542832 ns/op 78648840 B/op 59556 allocs/op
+BenchmarkAttack/services=1000/event=answer/engine=scratch 3 120913571 ns/op 78680064 B/op 59573 allocs/op
+BenchmarkAttack/services=1000/event=vulnerability/engine=scratch 3 118951142 ns/op 79862896 B/op 61155 allocs/op
+BenchmarkAttack/services=1000/event=network/engine=scratch 3 114417429 ns/op 78624136 B/op 59534 allocs/op
+BenchmarkAttack/services=1000/event=loss/engine=scratch 3 113245847 ns/op 78676928 B/op 59649 allocs/op
+BenchmarkAttack/services=1000/event=10-facts/engine=scratch 3 119304353 ns/op 78711640 B/op 59582 allocs/op
+BenchmarkAttack/services=1000/event=100-facts/engine=scratch 3 114764014 ns/op 78439664 B/op 59503 allocs/op
+BenchmarkAttack/services=1000/event=1000-facts/engine=scratch 3 104460141 ns/op 70478400 B/op 58069 allocs/op
+# attack/services=1000/engine=scratch: held 7754568, peak 115740672
+BenchmarkAttack/services=1000/event=load/engine=mangle 3 607436396 ns/op 196402840 B/op 2386401 allocs/op
+BenchmarkAttack/services=1000/event=answer/engine=mangle 3 604140861 ns/op 196286064 B/op 2386419 allocs/op
+BenchmarkAttack/services=1000/event=vulnerability/engine=mangle 3 597843597 ns/op 199223552 B/op 2422936 allocs/op
+BenchmarkAttack/services=1000/event=network/engine=mangle 3 556840529 ns/op 196267136 B/op 2385715 allocs/op
+BenchmarkAttack/services=1000/event=loss/engine=mangle 3 588939082 ns/op 196315200 B/op 2386445 allocs/op
+BenchmarkAttack/services=1000/event=10-facts/engine=mangle 3 616040823 ns/op 196264008 B/op 2385629 allocs/op
+BenchmarkAttack/services=1000/event=100-facts/engine=mangle 3 633124311 ns/op 195604864 B/op 2376209 allocs/op
+BenchmarkAttack/services=1000/event=1000-facts/engine=mangle 3 542945095 ns/op 177422280 B/op 2161163 allocs/op
+# attack/services=1000/engine=mangle: held 0, peak 138555392
+BenchmarkAttack/services=1000/event=load/engine=souffle-compiled 3 24702588 ns/op 6478848 B/op 85224 allocs/op
+BenchmarkAttack/services=1000/event=answer/engine=souffle-compiled 3 26186724 ns/op 6467976 B/op 85152 allocs/op
+BenchmarkAttack/services=1000/event=vulnerability/engine=souffle-compiled 3 26046512 ns/op 6506624 B/op 85694 allocs/op
+BenchmarkAttack/services=1000/event=network/engine=souffle-compiled 3 25578557 ns/op 6471000 B/op 85064 allocs/op
+BenchmarkAttack/services=1000/event=loss/engine=souffle-compiled 3 26310448 ns/op 6474688 B/op 85272 allocs/op
+BenchmarkAttack/services=1000/event=10-facts/engine=souffle-compiled 3 25533447 ns/op 6476632 B/op 85323 allocs/op
+BenchmarkAttack/services=1000/event=100-facts/engine=souffle-compiled 3 26261389 ns/op 6469272 B/op 84887 allocs/op
+BenchmarkAttack/services=1000/event=1000-facts/engine=souffle-compiled 3 25231348 ns/op 6109832 B/op 79154 allocs/op
+# attack/services=1000/engine=souffle-compiled: held 0, peak 7884800
+BenchmarkAttack/services=1000/event=load/engine=souffle 3 45088207 ns/op 22054141 B/op 295310 allocs/op
+BenchmarkAttack/services=1000/event=answer/engine=souffle 3 44575370 ns/op 22058437 B/op 295391 allocs/op
+BenchmarkAttack/services=1000/event=vulnerability/engine=souffle 3 45569544 ns/op 22087997 B/op 295829 allocs/op
+BenchmarkAttack/services=1000/event=network/engine=souffle 3 44852238 ns/op 22059989 B/op 295381 allocs/op
+BenchmarkAttack/services=1000/event=loss/engine=souffle 3 44014473 ns/op 22061045 B/op 295375 allocs/op
+BenchmarkAttack/services=1000/event=10-facts/engine=souffle 3 48184550 ns/op 22056317 B/op 295481 allocs/op
+BenchmarkAttack/services=1000/event=100-facts/engine=souffle 3 44991181 ns/op 22051269 B/op 295024 allocs/op
+BenchmarkAttack/services=1000/event=1000-facts/engine=souffle 3 42126315 ns/op 21696949 B/op 289273 allocs/op
+# attack/services=1000/engine=souffle: held 0, peak 14790656
+BenchmarkAttack/services=1000/event=load/engine=z3 3 642874271 ns/op 288646184 B/op 1550888 allocs/op
+BenchmarkAttack/services=1000/event=answer/engine=z3 3 658596814 ns/op 288543775 B/op 1548146 allocs/op
+BenchmarkAttack/services=1000/event=vulnerability/engine=z3 3 687338981 ns/op 299542989 B/op 1642475 allocs/op
+BenchmarkAttack/services=1000/event=network/engine=z3 3 742411372 ns/op 288215956 B/op 1546688 allocs/op
+BenchmarkAttack/services=1000/event=loss/engine=z3 3 689168530 ns/op 289024553 B/op 1556955 allocs/op
+BenchmarkAttack/services=1000/event=10-facts/engine=z3 3 674076675 ns/op 288887937 B/op 1553926 allocs/op
+BenchmarkAttack/services=1000/event=100-facts/engine=z3 3 671477101 ns/op 287678285 B/op 1544744 allocs/op
+BenchmarkAttack/services=1000/event=1000-facts/engine=z3 3 623841625 ns/op 282299150 B/op 1553330 allocs/op
+# attack/services=1000/engine=z3: held 0, peak 80113664
+BenchmarkAttack/services=1000/event=load/engine=clingo 3 168832419 ns/op 60798123 B/op 649070 allocs/op
+BenchmarkAttack/services=1000/event=answer/engine=clingo 3 179075510 ns/op 60793554 B/op 649061 allocs/op
+BenchmarkAttack/services=1000/event=vulnerability/engine=clingo 3 173673675 ns/op 61117519 B/op 654355 allocs/op
+BenchmarkAttack/services=1000/event=network/engine=clingo 3 178897508 ns/op 60797736 B/op 648959 allocs/op
+BenchmarkAttack/services=1000/event=loss/engine=clingo 3 172021709 ns/op 60797264 B/op 649084 allocs/op
+BenchmarkAttack/services=1000/event=10-facts/engine=clingo 3 169215289 ns/op 60787660 B/op 648830 allocs/op
+BenchmarkAttack/services=1000/event=100-facts/engine=clingo 3 171988745 ns/op 60686925 B/op 646628 allocs/op
+BenchmarkAttack/services=1000/event=1000-facts/engine=clingo 3 164415500 ns/op 58156596 B/op 615091 allocs/op
+# attack/services=1000/engine=clingo: held 0, peak 40624128
+BenchmarkRounds/services=1000/event=load/engine=datalog 3 114549826 ns/op 81658328 B/op 59794 allocs/op
+BenchmarkRounds/services=1000/event=answer/engine=datalog 300 17529 ns/op 3424 B/op 43 allocs/op
+BenchmarkRounds/services=1000/event=vulnerability/engine=datalog 300 352015 ns/op 137656 B/op 379 allocs/op
+BenchmarkRounds/services=1000/event=network/engine=datalog 300 30055 ns/op 3896 B/op 49 allocs/op
+BenchmarkRounds/services=1000/event=loss/engine=datalog 300 11553 ns/op 2448 B/op 36 allocs/op
+BenchmarkRounds/services=1000/event=10-facts/engine=datalog 18 396601 ns/op 75392 B/op 345 allocs/op
+BenchmarkRounds/services=1000/event=100-facts/engine=datalog 18 2584194 ns/op 770632 B/op 1262 allocs/op
+BenchmarkRounds/services=1000/event=1000-facts/engine=datalog 18 18581394 ns/op 8957312 B/op 8391 allocs/op
+# rounds/services=1000/engine=datalog: held 8565344, peak 117051392
+# rounds/services=1000/engine=differential: "comparisons are not written in rust/src/main.rs"
+BenchmarkRounds/services=1000/event=load/engine=scratch 3 115274545 ns/op 81551112 B/op 59815 allocs/op
+BenchmarkRounds/services=1000/event=answer/engine=scratch 3 120813888 ns/op 81524304 B/op 59774 allocs/op
+BenchmarkRounds/services=1000/event=vulnerability/engine=scratch 3 134173136 ns/op 82791088 B/op 61586 allocs/op
+BenchmarkRounds/services=1000/event=network/engine=scratch 3 131185840 ns/op 81589160 B/op 59736 allocs/op
+BenchmarkRounds/services=1000/event=loss/engine=scratch 3 115569425 ns/op 81589960 B/op 59879 allocs/op
+BenchmarkRounds/services=1000/event=10-facts/engine=scratch 3 121238456 ns/op 81631872 B/op 59831 allocs/op
+BenchmarkRounds/services=1000/event=100-facts/engine=scratch 3 118816621 ns/op 81456568 B/op 59842 allocs/op
+BenchmarkRounds/services=1000/event=1000-facts/engine=scratch 3 104746988 ns/op 71968832 B/op 56782 allocs/op
+# rounds/services=1000/engine=scratch: held 8413176, peak 106967040
+# rounds/services=1000/engine=mangle: "/tmp/bm/bench: exit status 2: panic: program cannot be stratified\n\ngoroutine 1 [running]:\nmain.must(...)\n\t/tmp/current-datalog/benchmarks/engines.go:92\nmain.mangleEngine(0xd86e945a100)\n\t/tmp/current-datalog/benchmarks/engines.go:210 +0x10bf\nmain.main()\n\t/tmp/current-datalog/benchmarks/main.go:35 +0x1228\n"
+# rounds/services=1000/engine=souffle-compiled: "exit status 1: Error: Unable to stratify relation(s) {acts,fired,held,lost}\nRelation lost in file sizes.dl at line 17\n.decl lost(a:number, b:number)\n------^------------------------\nhas cyclic negation in file sizes.dl at line 73\nheld(J, P) :- acts(J, P), !lost(J, P).\n---------------------------^-----------\n1 errors generated, evaluation aborted\n"
+# rounds/services=1000/engine=souffle: "souffle: exit status 1: Error: Unable to stratify relation(s) {acts,fired,held,lost}\nRelation lost in file sizes.dl at line 17\n.decl lost(a:number, b:number)\n------^------------------------\nhas cyclic negation in file sizes.dl at line 73\nheld(J, P) :- acts(J, P), !lost(J, P).\n---------------------------^-----------\n1 error"
+# rounds/services=1000/engine=z3: "(error \"query failed: Negation is not stratified!\")\nunknown\n"
+BenchmarkRounds/services=1000/event=load/engine=clingo 3 162476605 ns/op 56511861 B/op 644555 allocs/op
+BenchmarkRounds/services=1000/event=answer/engine=clingo 3 170919046 ns/op 56507238 B/op 644547 allocs/op
+BenchmarkRounds/services=1000/event=vulnerability/engine=clingo 3 171269081 ns/op 61153951 B/op 653212 allocs/op
+BenchmarkRounds/services=1000/event=network/engine=clingo 3 168681070 ns/op 56498007 B/op 644261 allocs/op
+BenchmarkRounds/services=1000/event=loss/engine=clingo 3 167946573 ns/op 56508216 B/op 644572 allocs/op
+BenchmarkRounds/services=1000/event=10-facts/engine=clingo 3 177337967 ns/op 56503668 B/op 644626 allocs/op
+BenchmarkRounds/services=1000/event=100-facts/engine=clingo 3 171895432 ns/op 56429118 B/op 642716 allocs/op
+BenchmarkRounds/services=1000/event=1000-facts/engine=clingo 3 166810127 ns/op 53498716 B/op 603218 allocs/op
+# rounds/services=1000/engine=clingo: held 0, peak 41553920
+BenchmarkTriage/services=10000/event=load/engine=datalog 3 779943716 ns/op 421066896 B/op 197568 allocs/op
+BenchmarkTriage/services=10000/event=answer/engine=datalog 300 11774 ns/op 2600 B/op 34 allocs/op
+BenchmarkTriage/services=10000/event=vulnerability/engine=datalog 300 137722 ns/op 60240 B/op 195 allocs/op
+# triage/services=10000/engine=datalog: held 45227000, peak 341512192
+BenchmarkTriage/services=10000/event=load/engine=differential 3 406150915 ns/op 558717384 B/op 97575 allocs/op
+BenchmarkTriage/services=10000/event=answer/engine=differential 300 86789 ns/op 192032 B/op 155 allocs/op
+BenchmarkTriage/services=10000/event=vulnerability/engine=differential 300 173160 ns/op 277688 B/op 202 allocs/op
+# triage/services=10000/engine=differential: held 97214402, peak 103706624
+BenchmarkTriage/services=10000/event=load/engine=scratch 3 792380601 ns/op 421068792 B/op 197632 allocs/op
+BenchmarkTriage/services=10000/event=answer/engine=scratch 3 772730696 ns/op 421062976 B/op 197613 allocs/op
+BenchmarkTriage/services=10000/event=vulnerability/engine=scratch 3 807567543 ns/op 421158584 B/op 197827 allocs/op
+# triage/services=10000/engine=scratch: held 45074952, peak 315355136
+BenchmarkTriage/services=10000/event=load/engine=mangle 3 4631244352 ns/op 1228691488 B/op 15186382 allocs/op
+BenchmarkTriage/services=10000/event=answer/engine=mangle 3 4529922146 ns/op 1228572608 B/op 15186377 allocs/op
+BenchmarkTriage/services=10000/event=vulnerability/engine=mangle 3 4725609382 ns/op 1228822592 B/op 15189077 allocs/op
+# triage/services=10000/engine=mangle: held 0, peak 610816000
+BenchmarkTriage/services=10000/event=load/engine=souffle-compiled 3 184058404 ns/op 28833458 B/op 488530 allocs/op
+BenchmarkTriage/services=10000/event=answer/engine=souffle-compiled 3 184734392 ns/op 28835818 B/op 488335 allocs/op
+BenchmarkTriage/services=10000/event=vulnerability/engine=souffle-compiled 3 182709605 ns/op 28834138 B/op 488349 allocs/op
+# triage/services=10000/engine=souffle-compiled: held 0, peak 27369472
+BenchmarkTriage/services=10000/event=load/engine=souffle 3 225459898 ns/op 31420627 B/op 508334 allocs/op
+BenchmarkTriage/services=10000/event=answer/engine=souffle 3 227366180 ns/op 31416867 B/op 508118 allocs/op
+BenchmarkTriage/services=10000/event=vulnerability/engine=souffle 3 224936507 ns/op 31412419 B/op 507990 allocs/op
+# triage/services=10000/engine=souffle: held 0, peak 33857536
+BenchmarkTriage/services=10000/event=load/engine=z3 3 3236657880 ns/op 683230322 B/op 2827769 allocs/op
+BenchmarkTriage/services=10000/event=answer/engine=z3 3 2968305842 ns/op 683607880 B/op 2826867 allocs/op
+BenchmarkTriage/services=10000/event=vulnerability/engine=z3 3 2821174140 ns/op 685422238 B/op 2843111 allocs/op
+# triage/services=10000/engine=z3: held 0, peak 220127232
+BenchmarkTriage/services=10000/event=load/engine=clingo 3 975484642 ns/op 236213179 B/op 2963505 allocs/op
+BenchmarkTriage/services=10000/event=answer/engine=clingo 3 836988082 ns/op 236216810 B/op 2963498 allocs/op
+BenchmarkTriage/services=10000/event=vulnerability/engine=clingo 3 835601813 ns/op 236237977 B/op 2964163 allocs/op
+# triage/services=10000/engine=clingo: held 0, peak 99966976
+BenchmarkAttack/services=10000/event=load/engine=datalog 3 1009138478 ns/op 605421616 B/op 394030 allocs/op
+BenchmarkAttack/services=10000/event=answer/engine=datalog 300 21090 ns/op 3952 B/op 45 allocs/op
+BenchmarkAttack/services=10000/event=vulnerability/engine=datalog 300 728261 ns/op 323960 B/op 497 allocs/op
+BenchmarkAttack/services=10000/event=network/engine=datalog 300 24621 ns/op 2920 B/op 42 allocs/op
+BenchmarkAttack/services=10000/event=loss/engine=datalog 300 13277 ns/op 2024 B/op 29 allocs/op
+BenchmarkAttack/services=10000/event=10-facts/engine=datalog 18 486614 ns/op 61208 B/op 318 allocs/op
+BenchmarkAttack/services=10000/event=100-facts/engine=datalog 18 9885866 ns/op 2922416 B/op 2033 allocs/op
+BenchmarkAttack/services=10000/event=1000-facts/engine=datalog 18 30704802 ns/op 8234200 B/op 7609 allocs/op
+# attack/services=10000/engine=datalog: held 64924152, peak 565637120
+BenchmarkAttack/services=10000/event=load/engine=differential 3 532232037 ns/op 857672168 B/op 147423 allocs/op
+BenchmarkAttack/services=10000/event=answer/engine=differential 300 752920 ns/op 421564 B/op 368 allocs/op
+BenchmarkAttack/services=10000/event=vulnerability/engine=differential 300 1486717 ns/op 1464340 B/op 1077 allocs/op
+BenchmarkAttack/services=10000/event=network/engine=differential 300 791378 ns/op 340052 B/op 395 allocs/op
+BenchmarkAttack/services=10000/event=loss/engine=differential 300 699573 ns/op 187364 B/op 247 allocs/op
+BenchmarkAttack/services=10000/event=10-facts/engine=differential 18 2065493 ns/op 3465132 B/op 3720 allocs/op
+BenchmarkAttack/services=10000/event=100-facts/engine=differential 18 10712346 ns/op 9714032 B/op 5851 allocs/op
+BenchmarkAttack/services=10000/event=1000-facts/engine=differential 18 30806632 ns/op 28283816 B/op 11125 allocs/op
+# attack/services=10000/engine=differential: held 106547299, peak 148221952
+BenchmarkAttack/services=10000/event=load/engine=scratch 3 1107762292 ns/op 605580272 B/op 393975 allocs/op
+BenchmarkAttack/services=10000/event=answer/engine=scratch 3 1046099177 ns/op 605416520 B/op 393992 allocs/op
+BenchmarkAttack/services=10000/event=vulnerability/engine=scratch 3 1065580357 ns/op 609469760 B/op 394564 allocs/op
+BenchmarkAttack/services=10000/event=network/engine=scratch 3 1075420861 ns/op 605537544 B/op 394018 allocs/op
+BenchmarkAttack/services=10000/event=loss/engine=scratch 3 1072693877 ns/op 605450456 B/op 394081 allocs/op
+BenchmarkAttack/services=10000/event=10-facts/engine=scratch 3 1063711537 ns/op 605655280 B/op 394006 allocs/op
+BenchmarkAttack/services=10000/event=100-facts/engine=scratch 3 1056985651 ns/op 602388152 B/op 387535 allocs/op
+BenchmarkAttack/services=10000/event=1000-facts/engine=scratch 3 1047944044 ns/op 594162088 B/op 384860 allocs/op
+# attack/services=10000/engine=scratch: held 64766432, peak 641228800
+BenchmarkAttack/services=10000/event=load/engine=mangle 3 6435483900 ns/op 1819261184 B/op 21754071 allocs/op
+BenchmarkAttack/services=10000/event=answer/engine=mangle 3 6425992315 ns/op 1819387664 B/op 21754206 allocs/op
+BenchmarkAttack/services=10000/event=vulnerability/engine=mangle 3 6315712383 ns/op 1820081968 B/op 21764381 allocs/op
+BenchmarkAttack/services=10000/event=network/engine=mangle 3 6210790074 ns/op 1819377872 B/op 21754027 allocs/op
+BenchmarkAttack/services=10000/event=loss/engine=mangle 3 6248698596 ns/op 1819374712 B/op 21754117 allocs/op
+BenchmarkAttack/services=10000/event=10-facts/engine=mangle 3 6090239559 ns/op 1819256016 B/op 21752836 allocs/op
+BenchmarkAttack/services=10000/event=100-facts/engine=mangle 3 5981406845 ns/op 1807590760 B/op 21627811 allocs/op
+BenchmarkAttack/services=10000/event=1000-facts/engine=mangle 3 6143536161 ns/op 1759159896 B/op 21262924 allocs/op
+# attack/services=10000/engine=mangle: held 0, peak 919511040
+BenchmarkAttack/services=10000/event=load/engine=souffle-compiled 3 232381019 ns/op 42205256 B/op 715072 allocs/op
+BenchmarkAttack/services=10000/event=answer/engine=souffle-compiled 3 235728167 ns/op 42203240 B/op 715804 allocs/op
+BenchmarkAttack/services=10000/event=vulnerability/engine=souffle-compiled 3 247246365 ns/op 42222008 B/op 715663 allocs/op
+BenchmarkAttack/services=10000/event=network/engine=souffle-compiled 3 264140532 ns/op 42207352 B/op 715326 allocs/op
+BenchmarkAttack/services=10000/event=loss/engine=souffle-compiled 3 253269864 ns/op 42211256 B/op 714617 allocs/op
+BenchmarkAttack/services=10000/event=10-facts/engine=souffle-compiled 3 250546912 ns/op 42244160 B/op 717308 allocs/op
+BenchmarkAttack/services=10000/event=100-facts/engine=souffle-compiled 3 238639925 ns/op 42024656 B/op 713004 allocs/op
+BenchmarkAttack/services=10000/event=1000-facts/engine=souffle-compiled 3 239365517 ns/op 41370456 B/op 703734 allocs/op
+# attack/services=10000/engine=souffle-compiled: held 0, peak 29102080
+BenchmarkAttack/services=10000/event=load/engine=souffle 3 301147546 ns/op 57784549 B/op 925449 allocs/op
+BenchmarkAttack/services=10000/event=answer/engine=souffle 3 300644748 ns/op 57775621 B/op 925720 allocs/op
+BenchmarkAttack/services=10000/event=vulnerability/engine=souffle 3 311593747 ns/op 57796293 B/op 925702 allocs/op
+BenchmarkAttack/services=10000/event=network/engine=souffle 3 318507178 ns/op 57786349 B/op 925395 allocs/op
+BenchmarkAttack/services=10000/event=loss/engine=souffle 3 313589861 ns/op 57777933 B/op 925399 allocs/op
+BenchmarkAttack/services=10000/event=10-facts/engine=souffle 3 304892118 ns/op 57840901 B/op 927456 allocs/op
+BenchmarkAttack/services=10000/event=100-facts/engine=souffle 3 302967835 ns/op 57599253 B/op 923185 allocs/op
+BenchmarkAttack/services=10000/event=1000-facts/engine=souffle 3 309089014 ns/op 56933989 B/op 913628 allocs/op
+# attack/services=10000/engine=souffle: held 0, peak 35950592
+BenchmarkAttack/services=10000/event=load/engine=z3 3 20866768063 ns/op 2096992743 B/op 9997325 allocs/op
+BenchmarkAttack/services=10000/event=answer/engine=z3 3 19523000615 ns/op 2096987329 B/op 9988507 allocs/op
+BenchmarkAttack/services=10000/event=vulnerability/engine=z3 3 23652450111 ns/op 2102233039 B/op 10029923 allocs/op
+BenchmarkAttack/services=10000/event=network/engine=z3 3 19247264249 ns/op 2096303236 B/op 9993333 allocs/op
+BenchmarkAttack/services=10000/event=loss/engine=z3 3 20548401616 ns/op 2097514888 B/op 9992156 allocs/op
+BenchmarkAttack/services=10000/event=10-facts/engine=z3 3 24740813437 ns/op 2099281159 B/op 9984623 allocs/op
+BenchmarkAttack/services=10000/event=100-facts/engine=z3 3 21196688005 ns/op 2043008504 B/op 9647125 allocs/op
+BenchmarkAttack/services=10000/event=1000-facts/engine=z3 3 23570455449 ns/op 2035193670 B/op 9586618 allocs/op
+# attack/services=10000/engine=z3: held 0, peak 512786432
+BenchmarkAttack/services=10000/event=load/engine=clingo 3 2022066137 ns/op 396898386 B/op 4918591 allocs/op
+BenchmarkAttack/services=10000/event=answer/engine=clingo 3 1860102990 ns/op 396895533 B/op 4918629 allocs/op
+BenchmarkAttack/services=10000/event=vulnerability/engine=clingo 3 2021509324 ns/op 396973783 B/op 4920686 allocs/op
+BenchmarkAttack/services=10000/event=network/engine=clingo 3 1909935842 ns/op 396897638 B/op 4918575 allocs/op
+BenchmarkAttack/services=10000/event=loss/engine=clingo 3 1805536326 ns/op 396897523 B/op 4918605 allocs/op
+BenchmarkAttack/services=10000/event=10-facts/engine=clingo 3 1912983954 ns/op 396885926 B/op 4918405 allocs/op
+BenchmarkAttack/services=10000/event=100-facts/engine=clingo 3 1757475537 ns/op 394913997 B/op 4880348 allocs/op
+BenchmarkAttack/services=10000/event=1000-facts/engine=clingo 3 1676906001 ns/op 392929733 B/op 4831211 allocs/op
+# attack/services=10000/engine=clingo: held 0, peak 165498880
+BenchmarkRounds/services=10000/event=load/engine=datalog 3 1033549802 ns/op 607767040 B/op 394033 allocs/op
+BenchmarkRounds/services=10000/event=answer/engine=datalog 300 20302 ns/op 3552 B/op 45 allocs/op
+BenchmarkRounds/services=10000/event=vulnerability/engine=datalog 300 773996 ns/op 327576 B/op 503 allocs/op
+BenchmarkRounds/services=10000/event=network/engine=datalog 300 23097 ns/op 2488 B/op 33 allocs/op
+BenchmarkRounds/services=10000/event=loss/engine=datalog 300 11747 ns/op 2448 B/op 36 allocs/op
+BenchmarkRounds/services=10000/event=10-facts/engine=datalog 18 348981 ns/op 52472 B/op 243 allocs/op
+BenchmarkRounds/services=10000/event=100-facts/engine=datalog 18 2297934 ns/op 565288 B/op 1043 allocs/op
+BenchmarkRounds/services=10000/event=1000-facts/engine=datalog 18 35123093 ns/op 9834840 B/op 7973 allocs/op
+# rounds/services=10000/engine=datalog: held 65073672, peak 561479680
+# rounds/services=10000/engine=differential: "comparisons are not written in rust/src/main.rs"
+BenchmarkRounds/services=10000/event=load/engine=scratch 3 1269836164 ns/op 607589400 B/op 394021 allocs/op
+BenchmarkRounds/services=10000/event=answer/engine=scratch 3 1105993978 ns/op 607668312 B/op 393965 allocs/op
+BenchmarkRounds/services=10000/event=vulnerability/engine=scratch 3 1076233048 ns/op 611701776 B/op 394609 allocs/op
+BenchmarkRounds/services=10000/event=network/engine=scratch 3 1143796091 ns/op 607535096 B/op 393958 allocs/op
+BenchmarkRounds/services=10000/event=loss/engine=scratch 3 1162074816 ns/op 607647344 B/op 393984 allocs/op
+BenchmarkRounds/services=10000/event=10-facts/engine=scratch 3 1135942238 ns/op 607608344 B/op 393920 allocs/op
+BenchmarkRounds/services=10000/event=100-facts/engine=scratch 3 1150999852 ns/op 607517424 B/op 393833 allocs/op
+BenchmarkRounds/services=10000/event=1000-facts/engine=scratch 3 1206300798 ns/op 599429136 B/op 391286 allocs/op
+# rounds/services=10000/engine=scratch: held 65197288, peak 623915008
+# rounds/services=10000/engine=mangle: "/tmp/bm/bench: exit status 2: panic: program cannot be stratified\n\ngoroutine 1 [running]:\nmain.must(...)\n\t/tmp/current-datalog/benchmarks/engines.go:92\nmain.mangleEngine(0x11fccff34100)\n\t/tmp/current-datalog/benchmarks/engines.go:210 +0x10bf\nmain.main()\n\t/tmp/current-datalog/benchmarks/main.go:35 +0x1228\n"
+# rounds/services=10000/engine=souffle-compiled: "exit status 1: Error: Unable to stratify relation(s) {acts,fired,held,lost}\nRelation lost in file sizes.dl at line 17\n.decl lost(a:number, b:number)\n------^------------------------\nhas cyclic negation in file sizes.dl at line 73\nheld(J, P) :- acts(J, P), !lost(J, P).\n---------------------------^-----------\n1 errors generated, evaluation aborted\n"
+# rounds/services=10000/engine=souffle: "souffle: exit status 1: Error: Unable to stratify relation(s) {acts,fired,held,lost}\nRelation lost in file sizes.dl at line 17\n.decl lost(a:number, b:number)\n------^------------------------\nhas cyclic negation in file sizes.dl at line 73\nheld(J, P) :- acts(J, P), !lost(J, P).\n---------------------------^-----------\n1 error"
+# rounds/services=10000/engine=z3: "(error \"query failed: Negation is not stratified!\")\nunknown\n"
+BenchmarkRounds/services=10000/event=load/engine=clingo 3 1519242923 ns/op 389386146 B/op 4731339 allocs/op
+BenchmarkRounds/services=10000/event=answer/engine=clingo 3 1633298973 ns/op 389386604 B/op 4731360 allocs/op
+BenchmarkRounds/services=10000/event=vulnerability/engine=clingo 3 1591157022 ns/op 389443797 B/op 4733057 allocs/op
+BenchmarkRounds/services=10000/event=network/engine=clingo 3 1728004833 ns/op 389381281 B/op 4731322 allocs/op
+BenchmarkRounds/services=10000/event=loss/engine=clingo 3 1530078520 ns/op 389386602 B/op 4731356 allocs/op
+BenchmarkRounds/services=10000/event=10-facts/engine=clingo 3 1504553478 ns/op 389373048 B/op 4731147 allocs/op
+BenchmarkRounds/services=10000/event=100-facts/engine=clingo 3 1859380425 ns/op 389298538 B/op 4729464 allocs/op
+BenchmarkRounds/services=10000/event=1000-facts/engine=clingo 3 1535694321 ns/op 387359129 B/op 4680585 allocs/op
+# rounds/services=10000/engine=clingo: held 0, peak 163201024

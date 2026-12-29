@@ -8,11 +8,11 @@ make plot       # the figures of the README, in res/
 go run . -engines 'datalog|souffle' -only 'attack/services=1000$'   # from here
 ```
 
-It needs `souffle`, `z3`, a C compiler, Python with `pip install clingo`, and Rust. An engine that is missing is reported, and the others go on. Results are in the format of the benchmarks of Go, for [`benchstat`](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). Those of the README are in `results/`: all the engines ran on 28 December 2026, one after the other on the same machine.
+It needs `souffle`, `z3`, a C compiler, Python with `pip install clingo`, and Rust. An engine that is missing is reported, and the others go on. Results are in the format of the benchmarks of Go, for [`benchstat`](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). Those of the README are in `results/`: all the engines ran on 29 December 2026, one after the other on the same machine.
 
 | Engine | Conditions |
 |---|---|
-| `datalog` | this module, that goes from a step to the next |
+| `datalog` | this module, that goes from a step to the next, on one goroutine |
 | `differential` | Differential Dataflow 0.26, one worker. `rust/` compiles the same rules to it, with an arrangement by relation and key that rules share |
 | `scratch` | this module, with a new engine for each step |
 | `souffle`, `souffle-compiled` | Soufflé 2.5, one thread. The 10 to 20 seconds that it takes to compile a program are not counted |
@@ -45,14 +45,14 @@ On `attack` with 10,000 services:
 
 | Engine | From scratch | An answer | A vulnerability | 100 facts | 1,000 facts | Peak of memory |
 |---|---|---|---|---|---|---|
-| `datalog` | 1.3 s | 0.020 ms | 0.79 ms | 11 ms | 37 ms | 679 MB |
-| `differential` | 0.61 s | 0.90 ms | 1.7 ms | 11 ms | 33 ms | 141 MB |
-| `souffle-compiled` | 0.32 s | 288 ms | 287 ms | 295 ms | 281 ms | 27 MB |
-| `souffle` | 0.37 s | 366 ms | 359 ms | 365 ms | 372 ms | 34 MB |
-| `clingo` | 1.5 s | 1.6 s | 1.6 s | 1.6 s | 1.5 s | 157 MB |
-| `mangle` | 6.9 s | 6.9 s | 6.9 s | 6.8 s | 6.9 s | 806 MB |
-| `z3` | 24 s | 22 s | 23 s | 22 s | 22 s | 489 MB |
+| `datalog` | 1.0 s | 0.021 ms | 0.73 ms | 9.9 ms | 31 ms | 566 MB |
+| `differential` | 0.53 s | 0.75 ms | 1.5 ms | 11 ms | 31 ms | 148 MB |
+| `souffle-compiled` | 0.23 s | 236 ms | 247 ms | 239 ms | 239 ms | 29 MB |
+| `souffle` | 0.30 s | 301 ms | 312 ms | 303 ms | 309 ms | 36 MB |
+| `clingo` | 2.0 s | 1.9 s | 2.0 s | 1.8 s | 1.7 s | 165 MB |
+| `mangle` | 6.4 s | 6.4 s | 6.3 s | 6.0 s | 6.1 s | 920 MB |
+| `z3` | 21 s | 20 s | 24 s | 21 s | 24 s | 513 MB |
 
-- **Between changes**, this module holds 61 MB, and Differential Dataflow 101 MB. The peak is that of the first step, which takes all the facts at once: loading by parts lowers it.
-- **On `closure`** with 1.5 links by node, cutting a link takes this module 2.1 ms, Differential Dataflow 3.3 ms, and Soufflé 17 ms from scratch. The gap is the smallest here, as a link holds many paths.
+- **Between changes**, this module holds 65 MB, and Differential Dataflow 107 MB. The peak is that of the first step, which takes all the facts at once: loading by parts lowers it.
+- **On `closure`** with 1.5 links by node, cutting a link takes this module 2.2 ms, Differential Dataflow 3.9 ms, and Soufflé 16 ms from scratch. The gap is the smallest here, as a link holds many paths.
 - **On `rounds`**, Soufflé, Mangle and Z3 refuse the program. clingo takes 1.5 s, and this module what it takes on `attack`. `rust/` has no comparison, thus no answer.

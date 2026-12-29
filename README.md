@@ -205,28 +205,44 @@ The tests make programs and changes at random, and compare each step with an eva
 - **Load many facts in several steps**, those that are negated first. A single step holds all its changes in memory.
 - **Values are never forgotten.** An engine numbers the values it meets, and keeps those of facts that left. If new names keep coming, start a new engine with `Save` from time to time.
 - **Several texts make one program**: read each one, and put their rules together.
-- An engine is not safe for concurrent use.
+- An engine is not safe for concurrent use. A step may use several goroutines by itself: see [`Options.Workers`](#several-goroutines).
 
 ## A word on performances
 
-The rules of [`internal/platform/platform.dl`](internal/platform/platform.dl) follow an attacker for 5 rounds on a platform: libraries, vulnerabilities, triage, network, groups and roles. Its facts are drawn at random. Go 1.27 on two cores, one run:
+The rules of [`internal/platform/platform.dl`](internal/platform/platform.dl) follow an attacker for 5 rounds on a platform: libraries, vulnerabilities, triage, network, groups and roles. Its facts are drawn at random. Go 1.27, one run on one goroutine:
 
 | | 1,000 services | 10,000 services | 100,000 services |
 |---|---|---|---|
 | Facts | 27,411 | 190,408 | 2,030,367 |
-| Load | 0.16 s | 1.4 s | 20 s |
+| Load | 0.11 s | 1.2 s | 17 s |
 | Memory held | 12 MB | 82 MB | 701 MB |
-| An answer of the triage, median | 12 µs | 12 µs | 15 µs |
-| 95th percentile | 66 µs | 48 µs | 45 µs |
-| A service that loses its foothold, median | 3 µs | 4 µs | 4 µs |
-| A new vulnerability, median | 0.58 ms | 0.98 ms | 1.2 ms |
-| 95th percentile | 3.3 ms | 6.1 ms | 7.9 ms |
+
+How long it then takes to follow a change, as the median and the 95th percentile of 500 changes: half of them, then 95 % of them, take less.
+
+| | 1,000 services | 10,000 services | 100,000 services |
+|---|---|---|---|
+| An answer of the triage | 7 µs, 35 µs | 9 µs, 28 µs | 11 µs, 31 µs |
+| A service that loses its foothold | 3 µs, 29 µs | 3 µs, 5 µs | 3 µs, 21 µs |
+| A new vulnerability | 0.43 ms, 2.5 ms | 0.84 ms, 5.1 ms | 1.1 ms, 8.3 ms |
 
 What a change costs follows what it alters: a new vulnerability changes many conclusions, an answer few. With `Firings`, the medians of these changes are up to twice as high.
 
 ```sh
 make bench SERVICES=10000
 ```
+
+### Several goroutines
+
+`Options.Workers` is how many goroutines a step may use at once. It serves the steps that move many facts, such as a first load:
+
+| 190,408 facts, 2 cores | 1 goroutine | 2 goroutines |
+|---|---|---|
+| Load | 1.07 s | 0.77 s |
+| 1,000 facts replaced | 37 ms | 32 ms |
+| 10,000 facts | 210 ms | 165 ms |
+| 50,000 facts | 758 ms | 530 ms |
+
+Below some 1,000 records to read at once, a step stays on its goroutine. The conclusions and `Stats` are the same with any number.
 
 ### Comparison
 
@@ -241,8 +257,8 @@ The same rules, facts and changes go to other Datalog engines, which must all gi
 ![Time, bytes and allocations of three programs evaluated from scratch, for each engine](res/benchmarks-load.svg)
 
 - **When facts change, use this module.** Up to 1,000 facts replaced at once out of 190,000, it is faster than any engine that starts again.
-- **For a single evaluation, use Soufflé.** It takes 4 times less time here, and 25 times less memory.
-- **For large changes, Differential Dataflow is faster**: from somewhere between 100 and 1,000 facts at once.
+- **For a single evaluation, use Soufflé.** It takes 4 times less time here, and 20 times less memory.
+- **For large changes, Differential Dataflow is faster**: both take 31 ms for 1,000 facts at once, then it takes a fifth less time for 10,000 or 50,000, each on one thread. Loading takes it half the time.
 
 What each one takes:
 
