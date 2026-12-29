@@ -12,7 +12,7 @@ require (
 require (
 	bitbucket.org/creachadair/stringset v0.0.14 // indirect
 	github.com/antlr4-go/antlr/v4 v4.13.1 // indirect
-	github.com/cvewatcher/go-dbsp v0.0.0-20261229183356-525a19ac5f62 // indirect
+	github.com/cvewatcher/go-dbsp v0.1.0 // indirect
 	github.com/klauspost/compress v1.20.2 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
