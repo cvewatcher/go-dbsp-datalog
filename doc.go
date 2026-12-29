@@ -1,5 +1,5 @@
-// Compiles Datalog rules into a circuit of go-dbsp, which keeps their conclusions
-// right while facts evolve.
+// Package datalog compiles Datalog rules into a circuit of go-dbsp, which maintains
+// their conclusions right while facts evolve.
 //
 // A Program is rules and the predicates whose facts are given. Compile checks it
 // and returns an Engine: give it facts, call Step, and read which conclusions
