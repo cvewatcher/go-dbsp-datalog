@@ -5,7 +5,7 @@ import (
 	"math/rand/v2"
 	"slices"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 // source gives choices from bytes. Once there are none, it gives those of then, or 0.

@@ -1,16 +1,16 @@
 <div align="center">
 	<h1>go-dbsp-datalog</h1>
-	<p>A Datalog to <a href="https://github.com/cvewatcher/go-dbsp">(Go-)DBSP</a> compiler, to maintain reasonings as facts evolve.</p>
-	<a href="https://pkg.go.dev/github.com/cvewatcher/go-dbsp-datalog"><img src="https://shields.io/badge/-reference-blue?logo=go&style=for-the-badge" alt="reference"></a>
-	<a href="https://coveralls.io/github/cvewatcher/go-dbsp-datalog?branch=main"><img src="https://img.shields.io/coverallsCoverage/github/cvewatcher/go-dbsp-datalog?style=for-the-badge" alt="Coverage Status"></a>
+	<p>A Datalog to <a href="https://github.com/rhizophora/go-dbsp">(Go-)DBSP</a> compiler, to maintain reasonings as facts evolve.</p>
+	<a href="https://pkg.go.dev/github.com/rhizophora/go-dbsp-datalog"><img src="https://shields.io/badge/-reference-blue?logo=go&style=for-the-badge" alt="reference"></a>
+	<a href="https://coveralls.io/github/rhizophora/go-dbsp-datalog?branch=main"><img src="https://img.shields.io/coverallsCoverage/github/rhizophora/go-dbsp-datalog?style=for-the-badge" alt="Coverage Status"></a>
 	<br>
-	<a href="LICENSE"><img src="https://img.shields.io/github/license/cvewatcher/go-dbsp-datalog?style=for-the-badge" alt="License"></a>
-	<a href="https://github.com/cvewatcher/go-dbsp-datalog/actions/workflows/ci.yaml"><img src="https://img.shields.io/github/actions/workflow/status/cvewatcher/go-dbsp-datalog/ci.yaml?style=for-the-badge&label=CI" alt="CI"></a>
-	<a href="https://github.com/cvewatcher/go-dbsp-datalog/actions/workflows/codeql-analysis.yaml"><img src="https://img.shields.io/github/actions/workflow/status/cvewatcher/go-dbsp-datalog/codeql-analysis.yaml?style=for-the-badge&label=CodeQL" alt="CodeQL"></a>
-	<a href="https://securityscorecards.dev/viewer/?uri=github.com/cvewatcher/go-dbsp-datalog"><img src="https://img.shields.io/ossf-scorecard/github.com/cvewatcher/go-dbsp-datalog?label=openssf%20scorecard&style=for-the-badge" alt="OpenSSF Scorecard"></a>
+	<a href="LICENSE"><img src="https://img.shields.io/github/license/rhizophora/go-dbsp-datalog?style=for-the-badge" alt="License"></a>
+	<a href="https://github.com/rhizophora/go-dbsp-datalog/actions/workflows/ci.yaml"><img src="https://img.shields.io/github/actions/workflow/status/rhizophora/go-dbsp-datalog/ci.yaml?style=for-the-badge&label=CI" alt="CI"></a>
+	<a href="https://github.com/rhizophora/go-dbsp-datalog/actions/workflows/codeql-analysis.yaml"><img src="https://img.shields.io/github/actions/workflow/status/rhizophora/go-dbsp-datalog/codeql-analysis.yaml?style=for-the-badge&label=CodeQL" alt="CodeQL"></a>
+	<a href="https://securityscorecards.dev/viewer/?uri=github.com/rhizophora/go-dbsp-datalog"><img src="https://img.shields.io/ossf-scorecard/github.com/rhizophora/go-dbsp-datalog?label=openssf%20scorecard&style=for-the-badge" alt="OpenSSF Scorecard"></a>
 </div>
 
-This module compiles Datalog rules into a DBSP circuit using [go-dbsp](https://github.com/cvewatcher/go-dbsp). You then give it facts, or take some back, and it tells which conclusions appeared and which ones left. A small change costs little, whatever the number of facts.
+This module compiles Datalog rules into a DBSP circuit using [go-dbsp](https://github.com/rhizophora/go-dbsp). You then give it facts, or take some back, and it tells which conclusions appeared and which ones left. A small change costs little, whatever the number of facts.
 
 ## An example
 
@@ -197,7 +197,7 @@ A pair may be a part of the body of a rule: a join takes one atom after the othe
 
 The tests make programs and changes at random, and compare each step with an evaluation from the definition. They then compare with other engines: [Mangle](https://codeberg.org/TauCeti/mangle-go), [Soufflé](https://souffle-lang.github.io/), [Z3](https://github.com/Z3Prover/z3) and [clingo](https://potassco.org/clingo/). [CONTRIBUTING.md](CONTRIBUTING.md#tests) tells how.
 
-**A step is whole or nothing**, and its budget bounds the time and memory it takes. See [go-dbsp](https://github.com/cvewatcher/go-dbsp#what-you-can-rely-on).
+**A step is whole or nothing**, and its budget bounds the time and memory it takes. See [go-dbsp](https://github.com/rhizophora/go-dbsp#what-you-can-rely-on).
 
 ## What to know before using it
 

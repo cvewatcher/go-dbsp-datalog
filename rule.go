@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/cvewatcher/go-dbsp"
+	"github.com/rhizophora/go-dbsp"
 )
 
 // place is where rules are compiled: a loop, or what is outside of loops. In a place,

@@ -10,7 +10,7 @@ import (
 
 	goabnf "github.com/pandatix/go-abnf"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 // longest is the size of the texts that are read: go-abnf explores every reading of a text,

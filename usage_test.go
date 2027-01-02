@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/cvewatcher/go-dbsp"
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	"github.com/rhizophora/go-dbsp"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 // used sums the usage of the operators that are for the same thing.

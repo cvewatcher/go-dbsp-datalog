@@ -5,7 +5,7 @@ import (
 	"math/rand/v2"
 	"reflect"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 // Seed gives the bytes of a first program for FuzzEngine.

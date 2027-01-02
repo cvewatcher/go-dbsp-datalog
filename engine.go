@@ -6,7 +6,7 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/cvewatcher/go-dbsp"
+	"github.com/rhizophora/go-dbsp"
 )
 
 // Options of an engine. The zero value outputs all that the rules conclude.

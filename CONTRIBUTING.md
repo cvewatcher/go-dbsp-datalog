@@ -2,7 +2,7 @@
 
 Issues and pull requests are welcome.
 
-- If necessary, [open an issue](https://github.com/cvewatcher/go-dbsp-datalog/issues/new) first.
+- If necessary, [open an issue](https://github.com/rhizophora/go-dbsp-datalog/issues/new) first.
 - A pull request comes with its tests.
 - For a wrong result, the best report is the program and its facts, or the input that a fuzz function wrote under `internal/oracle/testdata/fuzz`.
 

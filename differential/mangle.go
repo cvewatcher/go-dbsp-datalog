@@ -10,7 +10,7 @@ import (
 	"codeberg.org/TauCeti/mangle-go/ast"
 	"codeberg.org/TauCeti/mangle-go/parse"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 //go:embed shared.abnf

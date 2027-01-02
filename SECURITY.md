@@ -1,6 +1,6 @@
 # Reporting Security Issues
 
-Please report any security issue to cvewatcher@protonmail.com.
+Please report any security issue to rhizophora-sec@protonmail.com.
 
 We will assess the risk, and make a fix available before we publish an advisory.
 
@@ -29,10 +29,10 @@ Each release comes with a SBOM, and with a [SLSA](https://slsa.dev) provenance t
 
 ```sh
 slsa-verifier verify-artifact --provenance-path multiple.intoto.jsonl \
-  --source-uri github.com/cvewatcher/go-dbsp-datalog --source-tag <tag> go-dbsp-datalog-<version>.tar.gz
+  --source-uri github.com/rhizophora/go-dbsp-datalog --source-tag <tag> go-dbsp-datalog-<version>.tar.gz
 ```
 
 ## Referring to this repository
 
-To refer to this repository using a CPE v2.3, please use `cpe:2.3:a:cvewatcher:go-dbsp-datalog:*:*:*:*:*:*:*:*` with the `version` set to the tag you are using.
+To refer to this repository using a CPE v2.3, please use `cpe:2.3:a:rhizophora:go-dbsp-datalog:*:*:*:*:*:*:*:*` with the `version` set to the tag you are using.
 

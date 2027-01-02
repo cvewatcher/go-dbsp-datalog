@@ -9,8 +9,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
-	"github.com/cvewatcher/go-dbsp-datalog/internal/platform"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
+	"github.com/rhizophora/go-dbsp-datalog/internal/platform"
 )
 
 var (

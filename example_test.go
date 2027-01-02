@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 const triage = `

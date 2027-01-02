@@ -15,8 +15,8 @@ import (
 	"codeberg.org/TauCeti/mangle-go/factstore"
 	"codeberg.org/TauCeti/mangle-go/parse"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
-	"github.com/cvewatcher/go-dbsp-datalog/internal/oracle"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
+	"github.com/rhizophora/go-dbsp-datalog/internal/oracle"
 )
 
 // Case is a program that the engine of this module has run, by changes. Its values are

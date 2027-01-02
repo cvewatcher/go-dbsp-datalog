@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 func Test_U_Parse(t *testing.T) {

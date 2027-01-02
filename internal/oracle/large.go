@@ -10,9 +10,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/cvewatcher/go-dbsp"
+	"github.com/rhizophora/go-dbsp"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 // Many rules share what the compiler makes of them, i.e. indexes and loops. The

@@ -6,8 +6,8 @@ import (
 	"math/rand/v2"
 	"slices"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
-	"github.com/cvewatcher/go-dbsp-datalog/internal/platform"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
+	"github.com/rhizophora/go-dbsp-datalog/internal/platform"
 )
 
 //go:embed programs

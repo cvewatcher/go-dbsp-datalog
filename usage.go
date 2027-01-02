@@ -3,7 +3,7 @@ package datalog
 import (
 	"fmt"
 
-	"github.com/cvewatcher/go-dbsp"
+	"github.com/rhizophora/go-dbsp"
 )
 
 // Usage is what an operator of the engine remembers, what it did in the last step, and what

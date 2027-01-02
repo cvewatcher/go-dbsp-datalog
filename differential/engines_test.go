@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/cvewatcher/go-dbsp-datalog/internal/oracle"
+	"github.com/rhizophora/go-dbsp-datalog/internal/oracle"
 )
 
 // Texts that Mangle reads as well.

@@ -3,7 +3,7 @@ package differential
 import (
 	"testing"
 
-	"github.com/cvewatcher/go-dbsp-datalog/internal/oracle"
+	"github.com/rhizophora/go-dbsp-datalog/internal/oracle"
 )
 
 // FuzzSyntax makes sentences of the grammar, with a few faults or none. Parse has to read

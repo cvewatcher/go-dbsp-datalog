@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 //go:embed platform.dl

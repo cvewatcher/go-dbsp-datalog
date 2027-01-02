@@ -7,7 +7,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/cvewatcher/go-dbsp"
+	"github.com/rhizophora/go-dbsp"
 )
 
 // A fact and the bindings of a rule are arrays, that Go compares and hashes quickly.

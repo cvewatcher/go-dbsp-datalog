@@ -4,8 +4,8 @@ codeberg.org/TauCeti/mangle-go v0.7.1-0.20261222004754-69f721b48b17 h1:/0eUu032z
 codeberg.org/TauCeti/mangle-go v0.7.1-0.20261222004754-69f721b48b17/go.mod h1:0qjWGvr3hyolCGyGcTKnqNnTX8YDZ3dO6fA/dzdc2Nk=
 github.com/antlr4-go/antlr/v4 v4.13.1 h1:SqQKkuVZ+zWkMMNkjy5FZe5mr5WURWnlpmOuzYWrPrQ=
 github.com/antlr4-go/antlr/v4 v4.13.1/go.mod h1:GKmUxMtwp6ZgGwZSva4eWPC5mS6vUAmOABFgjdkM7Nw=
-github.com/cvewatcher/go-dbsp v0.1.1 h1:mB/3aQVjlsTPkEggeU/hoJK4ZkhjvF9d/mE4BPN5zbE=
-github.com/cvewatcher/go-dbsp v0.1.1/go.mod h1:21W95mRj3AGwVer94n32aSgFc5WihNghR3urwbiY0aA=
+github.com/rhizophora/go-dbsp v0.1.1 h1:mB/3aQVjlsTPkEggeU/hoJK4ZkhjvF9d/mE4BPN5zbE=
+github.com/rhizophora/go-dbsp v0.1.1/go.mod h1:21W95mRj3AGwVer94n32aSgFc5WihNghR3urwbiY0aA=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
 github.com/klauspost/compress v1.20.2 h1:v5tiZvm1KGLyg5d5oXdXe3lsSPrbEUiKoXGia//I7Qo=

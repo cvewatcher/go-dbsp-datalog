@@ -8,7 +8,7 @@ import (
 	"math/big"
 	"slices"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 // Model is a set of facts.

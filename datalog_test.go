@@ -11,8 +11,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/cvewatcher/go-dbsp"
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	"github.com/rhizophora/go-dbsp"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 // parse gives a program, whose inputs are as in "runs/2 answered/2".

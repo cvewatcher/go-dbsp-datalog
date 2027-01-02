@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/cvewatcher/go-dbsp"
+	"github.com/rhizophora/go-dbsp"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 // MaxSize is the number of bytes that a check reads: beyond, they are not worth their

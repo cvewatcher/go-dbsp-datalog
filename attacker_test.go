@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	datalog "github.com/cvewatcher/go-dbsp-datalog"
+	datalog "github.com/rhizophora/go-dbsp-datalog"
 )
 
 // An attacker that acts by rounds: what it does may trigger the loss of what it holds.

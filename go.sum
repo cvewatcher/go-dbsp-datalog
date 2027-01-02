@@ -1,5 +1,5 @@
-github.com/cvewatcher/go-dbsp v0.1.1 h1:mB/3aQVjlsTPkEggeU/hoJK4ZkhjvF9d/mE4BPN5zbE=
-github.com/cvewatcher/go-dbsp v0.1.1/go.mod h1:21W95mRj3AGwVer94n32aSgFc5WihNghR3urwbiY0aA=
+github.com/rhizophora/go-dbsp v0.2.0 h1:u5IsY3siR7y6HA9yFP5sqfKPljNFKFTseg8asXFe1Js=
+github.com/rhizophora/go-dbsp v0.2.0/go.mod h1:sMjEmHVTQhnX47ifrxnrBuqYWfHQodi/U1NDOq7Jahw=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=
